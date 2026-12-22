@@ -75,6 +75,7 @@ private:
     QPushButton* save_{};
     QFrame* drawer_{};
     QToolButton* extras_{};
+    QLabel* multiple_pets_note_{};
     QParallelAnimationGroup* drawer_animation_{};
     QHash<QString, QComboBox*> combos_;
     QHash<QString, QCheckBox*> checks_;
@@ -332,8 +333,16 @@ private:
                   static_cast<int>(settings_.idle_behavior));
         add_check(layout, "cursor_interaction", "Interact with cursor",
                   "Interactuar con el cursor", settings_.cursor_interaction);
-        add_check(layout, "multiple_pets", "Allow multiple pets",
-                  "Permitir varias mascotas", settings_.multiple_pets);
+        auto* multiple_pets = add_check(layout, "multiple_pets", "Allow multiple pets",
+                                        "Permitir varias mascotas", settings_.multiple_pets);
+        multiple_pets_note_ = new QLabel(tr_text(
+            "Memory usage may increase to approximately 40 MiB with 2 pets, 60 MiB with 3, and 80 MiB with 4.",
+            "El consumo de RAM puede subir aproximadamente a 40 MiB con 2 mascotas, 60 MiB con 3 y 80 MiB con 4."));
+        multiple_pets_note_->setObjectName("muted");
+        multiple_pets_note_->setWordWrap(true);
+        multiple_pets_note_->setVisible(settings_.multiple_pets);
+        layout->addWidget(multiple_pets_note_);
+        connect(multiple_pets, &QCheckBox::toggled, multiple_pets_note_, &QWidget::setVisible);
 
         add_section(layout, "DESKTOP INTEGRATION", "INTEGRACIÓN CON EL ESCRITORIO");
         add_combo(layout, "screen_edge", "Appearance edge", "Borde de aparición",
