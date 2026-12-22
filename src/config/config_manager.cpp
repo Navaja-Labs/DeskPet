@@ -129,7 +129,7 @@ bool ConfigManager::save(const Settings& settings, std::string* error) const {
         output << "# DeskPet configuration; generated automatically.\n"
                << "autostart=" << (settings.autostart ? "true" : "false") << '\n'
                << "gpu_acceleration=" << (settings.gpu_acceleration ? "true" : "false") << '\n'
-               << "renderer=" << to_string(settings.renderer) << '\n'
+               << "renderer=" << to_string(settings.gpu_acceleration ? settings.renderer : Renderer::Software) << '\n'
                << "fps=" << parse_fps(std::to_string(settings.fps)) << '\n'
                << "memory_profile=" << to_string(settings.memory_profile) << '\n'
                << "animation_quality=" << to_string(settings.animation_quality) << '\n'
