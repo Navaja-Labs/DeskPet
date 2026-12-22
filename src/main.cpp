@@ -1,11 +1,80 @@
+#include "deskpet/config/config_manager.hpp"
 #include "deskpet/core/application.hpp"
+#include "deskpet/system/sys_info.hpp"
 
+#include <cstdint>
 #include <iostream>
+#include <string_view>
 
-int main() {
+namespace {
+
+void print_help(const deskpet::core::Application& application) {
+    std::cout << application.name() << " " << application.version() << "\n"
+              << "Uso: deskpet [opcion]\n\n"
+              << "Opciones:\n"
+              << "  --help          Muestra esta ayuda.\n"
+              << "  --version       Muestra la version.\n"
+              << "  --diagnostics   Muestra la deteccion del sistema y la configuracion.\n";
+}
+
+void print_diagnostics() {
+    const auto system = deskpet::system::SysInfo::detect();
+    const deskpet::config::ConfigManager config_manager{
+        deskpet::config::ConfigManager::default_file_path()};
+    const auto settings = config_manager.load();
+
+    constexpr std::uint64_t bytes_per_mib = 1024U * 1024U;
+    std::cout << "=== Diagnostico de DeskPet ===\n"
+              << "Sistema operativo: " << deskpet::system::to_string(system.operating_system) << '\n'
+              << "Arquitectura: " << system.architecture << '\n'
+              << "Entorno de escritorio: " << system.desktop_environment << '\n'
+              << "Sesion grafica: " << deskpet::system::to_string(system.session_protocol) << '\n'
+              << "Memoria RAM total: ";
+    if (system.total_memory_bytes == 0U) {
+        std::cout << "No disponible\n";
+    } else {
+        std::cout << (system.total_memory_bytes / bytes_per_mib) << " MiB\n";
+    }
+
+    std::cout << "GPU detectada: " << (system.gpu_detected ? "si" : "no") << '\n'
+              << "Adaptadores: " << system.gpu_devices << '\n'
+              << "Archivo de configuracion: " << config_manager.file_path().string() << '\n'
+              << "FPS configurados: " << settings.fps << '\n'
+              << "Perfil de memoria: " << deskpet::config::to_string(settings.memory_profile) << '\n'
+              << "Renderizador preferido: " << deskpet::config::to_string(settings.renderer) << '\n'
+              << "Aceleracion GPU habilitada: " << (settings.gpu_acceleration ? "si" : "no") << '\n';
+}
+
+} // namespace
+
+int main(int argc, char* argv[]) {
     const deskpet::core::Application application{};
 
-    std::cout << application.name() << " " << application.version()
-              << " — infrastructure initialized\n";
-    return 0;
+    if (argc == 1) {
+        std::cout << application.name() << " " << application.version()
+                  << " — infraestructura inicial lista. Usa --help para ver opciones.\n";
+        return 0;
+    }
+
+    const std::string_view argument{argv[1]};
+    if (argument == "--help" || argument == "-h") {
+        print_help(application);
+        return 0;
+    }
+    if (argument == "--version" || argument == "-v") {
+        std::cout << application.name() << " " << application.version() << '\n';
+        return 0;
+    }
+    if (argument == "--diagnostics") {
+        if (argc != 2) {
+            std::cerr << "--diagnostics no acepta argumentos adicionales.\n";
+            return 2;
+        }
+        print_diagnostics();
+        return 0;
+    }
+
+    std::cerr << "Opcion desconocida: " << argument << "\n";
+    print_help(application);
+    return 2;
 }
