@@ -36,6 +36,7 @@
 #include <QStandardPaths>
 #include <QTextStream>
 #include <QSaveFile>
+#include <QStringList>
 
 #include <string>
 #include <utility>
@@ -629,13 +630,18 @@ private:
         const QString source = QDir(QCoreApplication::applicationDirPath()).filePath("deskpet");
         const QString uninstaller_source = QDir(QCoreApplication::applicationDirPath()).filePath("deskpet-uninstaller");
         const QFileInfo source_info(source);
-        if (!source_info.isFile() || !source_info.isReadable() || !QFileInfo(uninstaller_source).isFile()) {
+        const QFileInfo uninstaller_source_info(uninstaller_source);
+        if (!source_info.isFile() || !source_info.isReadable() || !source_info.isExecutable() ||
+            !uninstaller_source_info.isFile() || !uninstaller_source_info.isReadable() ||
+            !uninstaller_source_info.isExecutable()) {
+            writeInstallerLog("ERROR", "Runtime or uninstaller is missing, unreadable, or not executable.");
             QMessageBox::critical(this, t.title, t.missing_runtime);
             return false;
         }
 
         const QString destination = QDir::cleanPath(path_edit_->text().trimmed());
-        if (destination.isEmpty() || QFileInfo(destination).isFile()) {
+        if (destination.isEmpty() || QFileInfo(destination).isFile() || QFileInfo(destination).isSymLink()) {
+            writeInstallerLog("WARNING", "Rejected invalid or symbolic-link destination: " + destination);
             QMessageBox::warning(this, t.title, t.invalid_destination);
             return false;
         }
@@ -644,6 +650,7 @@ private:
         // touching an existing installation.
         QDir parent(QFileInfo(destination).absolutePath());
         if (!parent.exists() && !QDir().mkpath(parent.absolutePath())) {
+            writeInstallerLog("ERROR", "Could not create destination parent: " + parent.absolutePath());
             QMessageBox::critical(this, t.install_failed,
                 language() == InstallerLanguage::English
                     ? "The parent directory cannot be created."
@@ -652,6 +659,7 @@ private:
         }
         const QFileInfo parent_info(parent.absolutePath());
         if (!parent_info.isDir() || !parent_info.isWritable()) {
+            writeInstallerLog("ERROR", "Destination parent is not writable: " + parent.absolutePath());
             QMessageBox::critical(this, t.install_failed,
                 language() == InstallerLanguage::English
                     ? "The destination is not writable."
@@ -660,7 +668,8 @@ private:
         }
         const QStorageInfo storage(parent.absolutePath());
         if (storage.isValid() && storage.isReady() &&
-            storage.bytesAvailable() < source_info.size() + 2 * 1024 * 1024) {
+            storage.bytesAvailable() < source_info.size() + uninstaller_source_info.size() + 2 * 1024 * 1024) {
+            writeInstallerLog("ERROR", "Insufficient free disk space at: " + parent.absolutePath());
             QMessageBox::critical(this, t.install_failed,
                 language() == InstallerLanguage::English
                     ? "Not enough free disk space."
@@ -733,15 +742,19 @@ private:
                 ? "Could not stage the runtime executable."
                 : "No se pudo preparar el ejecutable.");
         }
+        const QFileDevice::Permissions executable_permissions =
+            QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner |
+            QFileDevice::ReadGroup | QFileDevice::ExeGroup |
+            QFileDevice::ReadOther | QFileDevice::ExeOther;
         if (!QFile::copy(uninstaller_source, uninstaller_staged) ||
-            !QFile::setPermissions(uninstaller_staged, QFileInfo(uninstaller_source).permissions())) {
+            !QFile::setPermissions(uninstaller_staged, executable_permissions)) {
             QFile::remove(staged);
             QFile::remove(uninstaller_staged);
             return fail(language() == InstallerLanguage::English
                 ? "Could not prepare the uninstaller component."
                 : "No se pudo preparar el componente desinstalador.");
         }
-        if (!QFile::setPermissions(staged, source_info.permissions())) {
+        if (!QFile::setPermissions(staged, executable_permissions)) {
             QFile::remove(staged);
             QFile::remove(uninstaller_staged);
             return fail(language() == InstallerLanguage::English
