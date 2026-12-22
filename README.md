@@ -4,17 +4,19 @@ A lightweight, native desktop companion focused on low resource usage and a clea
 
 ## Project status
 
-**Current phase: Installer foundation.**
+**Current phase: Linux installer foundation.**
 
-The C++20/CMake project includes a shared core library, configuration persistence, best-effort system detection, command-line diagnostics, and CTest coverage. A separate Qt 6 installer wizard is now being developed for Linux. Its first screen selects Spanish or English (detected from the system locale by default); it supports per-user installation, a destination directory, an application-menu entry, and optional autostart.
+The C++20/CMake project includes a shared core library, configuration persistence, best-effort system detection, command-line diagnostics, CTest coverage, and a Qt 6 installer. The installer supports Spanish and English, per-user installation, configurable preferences, application-menu entries, optional autostart, preflight checks, a progress dialog, staged runtime replacement with rollback, and a GitHub Releases version check.
 
-The installer currently expects the `deskpet` runtime executable beside `deskpet-installer`. The runtime is still an early command-line foundation, not yet the desktop pet application. The installer does not require administrator permissions and does not modify system-wide locations.
+The build also produces a separate per-user uninstaller. It removes the selected DeskPet installation and desktop shortcuts; configuration is preserved by default and can be explicitly removed. Re-running the installer over an existing installation acts as a repair/reinstall operation.
 
-The native desktop window, DPR software renderer, DPC asset cache, animation system, and pet behavior are not implemented yet. The installer now exposes behavior, desktop integration, and performance preferences and persists them in the shared configuration file; runtime enforcement will be implemented with those subsystems. The process memory budget is **up to 20 MB as a design target**, not a measured result or guarantee.
+The installer expects both `deskpet` and `deskpet-uninstaller` beside `deskpet-installer`. The runtime is still an early command-line foundation, not yet the desktop pet application. Installation does not require administrator permissions or modify system-wide locations. Update checking currently detects newer GitHub Releases; downloading and applying updates is not yet automated.
+
+The native desktop window, DPR software renderer, DPC asset cache, animation system, and pet behavior are not implemented yet. Installer preferences are persisted, while runtime enforcement will be implemented with those subsystems. The process memory budget is **up to 20 MB as a design target**, not a measured result or guarantee.
 
 ## Build
 
-Requirements: CMake 3.20+, a C++20 compiler, Ninja (recommended), and Qt 6 Widgets (6.2+).
+Requirements: CMake 3.20+, a C++20 compiler, Ninja (recommended), and Qt 6 Widgets and Network (6.2+).
 
 On CachyOS/Arch:
 
@@ -42,7 +44,7 @@ Launch the installer from the build directory:
 ./build/debug/deskpet-installer
 ```
 
-The installer and runtime must be in the same directory. The executable also supports `--help` and `--version`.
+The installer, runtime, and uninstaller executables are built into the same directory. The runtime also supports `--help` and `--version`.
 
 See [English build instructions](docs/en/BUILDING.md) and [instrucciones en español](docs/es/BUILDING.md).
 
