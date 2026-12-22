@@ -83,6 +83,7 @@ int main(int argc, char* argv[]) {
     const QString home = QDir::cleanPath(QDir::homePath());
     const QString marker_path = QDir(clean_path).filePath("deskpet-installation.marker");
     const QString runtime_path = QDir(clean_path).filePath("deskpet");
+    const QString launcher_path = QDir(clean_path).filePath("deskpet-launcher");
 
     if (clean_path.isEmpty() || clean_path == "/" || clean_path == home ||
         !clean_path.startsWith(home + QDir::separator()) ||
@@ -134,8 +135,8 @@ int main(int argc, char* argv[]) {
     progress.setValue(1);
     // Remove only files owned by DeskPet. Never recursively erase user-created
     // files that may have been placed in the selected installation directory.
-    const QStringList owned_files{runtime_path, QDir(clean_path).filePath("deskpet-uninstaller"),
-                                  marker_path};
+    const QStringList owned_files{runtime_path, launcher_path,
+                                  QDir(clean_path).filePath("deskpet-uninstaller"), marker_path};
     for (const QString& path : owned_files) {
         if (QFileInfo::exists(path) && !QFile::remove(path)) {
             const QString error = "No se pudo eliminar el archivo: " + path;
@@ -153,7 +154,7 @@ int main(int argc, char* argv[]) {
     const QString applications = QDir(dataHome()).filePath("applications");
     const QString autostart = QDir(configHome()).filePath("autostart");
     const bool application_entry_removed = removeShortcutIfOwned(
-        QDir(applications).filePath("deskpet.desktop"), runtime_path);
+        QDir(applications).filePath("deskpet.desktop"), launcher_path);
     const bool uninstaller_entry_removed = removeShortcutIfOwned(
         QDir(applications).filePath("deskpet-uninstall.desktop"),
         QDir(clean_path).filePath("deskpet-uninstaller"));
