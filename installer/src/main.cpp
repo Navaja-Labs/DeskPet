@@ -1,6 +1,9 @@
+#include "deskpet/config/config_manager.hpp"
+
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
@@ -14,79 +17,84 @@
 #include <QVBoxLayout>
 #include <QWizard>
 #include <QWizardPage>
-#include <QCoreApplication>
 #include <QDialog>
+
+#include <string>
 
 namespace {
 
-enum class Language { Spanish, English };
+using deskpet::config::AnimationQuality;
+using deskpet::config::ConfigManager;
+using deskpet::config::Language;
+using deskpet::config::MemoryProfile;
+using deskpet::config::Renderer;
+using deskpet::config::Settings;
+
+enum class InstallerLanguage { Spanish, English };
 
 struct Text final {
-    QString title;
-    QString subtitle;
-    QString next;
-    QString back;
-    QString cancel;
-    QString welcome;
-    QString welcome_body;
-    QString destination;
-    QString browse;
-    QString options;
-    QString autostart;
-    QString summary;
-    QString install;
-    QString missing_runtime;
-    QString install_failed;
-    QString installed;
-    QString desktop_name;
-    QString desktop_comment;
+    QString title, language_prompt, next, back, cancel, welcome, welcome_body;
+    QString destination, browse, options, autostart, gpu, renderer, software, gpu_renderer;
+    QString fps, memory, low, balanced, high, animation, normal, random_appearance;
+    QString notifications, summary, install, missing_runtime, install_failed, installed;
+    QString desktop_name, desktop_comment, invalid_destination, config_failed;
 };
 
-Text strings(Language language) {
-    if (language == Language::English) {
+Text strings(InstallerLanguage language) {
+    if (language == InstallerLanguage::English) {
         return {
             "DeskPet Setup", "Choose your language", "Next", "Back", "Cancel",
             "Welcome to DeskPet",
-            "This wizard installs DeskPet for the current user. No administrator permissions are required.",
-            "Installation folder", "Browse…", "Installation options",
-            "Start DeskPet automatically when I log in", "Ready to install",
-            "Install", "The DeskPet runtime (deskpet) was not found next to this installer.",
+            "This wizard installs DeskPet for the current user. Administrator permissions are not required.",
+            "Installation folder", "Browse…", "DeskPet settings",
+            "Start DeskPet automatically when I log in",
+            "Enable GPU acceleration", "Rendering backend", "Software", "GPU",
+            "Target frame rate", "Memory profile", "Low", "Balanced", "High",
+            "Animation quality", "Normal", "Show random appearances",
+            "Enable notifications", "Ready to install", "Install",
+            "The DeskPet runtime (deskpet) was not found next to this installer.",
             "Installation failed", "DeskPet was installed successfully.",
-            "DeskPet", "A lightweight desktop companion"
+            "DeskPet", "A lightweight desktop companion",
+            "Choose a valid installation folder.", "Could not save DeskPet settings."
         };
     }
     return {
         "Instalador de DeskPet", "Selecciona tu idioma", "Siguiente", "Atrás", "Cancelar",
         "Bienvenido a DeskPet",
         "Este asistente instala DeskPet para el usuario actual. No necesita permisos de administrador.",
-        "Carpeta de instalación", "Examinar…", "Opciones de instalación",
-        "Iniciar DeskPet automáticamente al iniciar sesión", "Todo está listo para instalar",
-        "Instalar", "No se encontró el ejecutable deskpet junto al instalador.",
+        "Carpeta de instalación", "Examinar…", "Configuración de DeskPet",
+        "Iniciar DeskPet automáticamente al iniciar sesión",
+        "Activar aceleración por GPU", "Motor de renderizado", "Software", "GPU",
+        "Límite de fotogramas", "Perfil de memoria", "Bajo", "Equilibrado", "Alto",
+        "Calidad de animaciones", "Normal", "Mostrar apariciones aleatorias",
+        "Activar notificaciones", "Todo está listo para instalar", "Instalar",
+        "No se encontró el ejecutable deskpet junto al instalador.",
         "Error de instalación", "DeskPet se instaló correctamente.",
-        "DeskPet", "Una mascota ligera para tu escritorio"
+        "DeskPet", "Una mascota ligera para tu escritorio",
+        "Selecciona una carpeta de instalación válida.", "No se pudo guardar la configuración de DeskPet."
     };
 }
 
-Language detectedLanguage() {
-    const QString locale = QLocale::system().name().toLower();
-    return locale.startsWith("en") ? Language::English : Language::Spanish;
+InstallerLanguage detectedLanguage() {
+    return QLocale::system().name().toLower().startsWith("en")
+        ? InstallerLanguage::English : InstallerLanguage::Spanish;
 }
 
 class Installer final : public QWizard {
 public:
     Installer() {
         setWizardStyle(QWizard::ModernStyle);
-        setMinimumSize(600, 430);
+        setMinimumSize(650, 560);
         setOption(QWizard::NoBackButtonOnStartPage, true);
 
         language_page_ = new QWizardPage;
-        language_page_->setTitle("Idioma / Language");
         auto* language_layout = new QVBoxLayout(language_page_);
-        language_layout->addWidget(new QLabel("Selecciona el idioma del instalador / Choose the installer language:"));
+        language_prompt_ = new QLabel;
+        language_layout->addWidget(language_prompt_);
         language_combo_ = new QComboBox;
-        language_combo_->addItem("Español", static_cast<int>(Language::Spanish));
-        language_combo_->addItem("English", static_cast<int>(Language::English));
-        language_combo_->setCurrentIndex(detectedLanguage() == Language::English ? 1 : 0);
+        language_combo_->addItem("Español", static_cast<int>(InstallerLanguage::Spanish));
+        language_combo_->addItem("English", static_cast<int>(InstallerLanguage::English));
+        language_combo_->setCurrentIndex(detectedLanguage() == InstallerLanguage::English ? 1 : 0);
         language_layout->addWidget(language_combo_);
         language_layout->addStretch();
         addPage(language_page_);
@@ -99,31 +107,83 @@ public:
         auto* destination_layout = qobject_cast<QVBoxLayout*>(destination_page_->layout());
         auto* path_row = new QHBoxLayout;
         path_edit_ = new QLineEdit(QDir::homePath() + "/.local/share/DeskPet");
-        auto* browse_button = new QPushButton;
+        browse_button_ = new QPushButton;
         path_row->addWidget(path_edit_);
-        path_row->addWidget(browse_button);
+        path_row->addWidget(browse_button_);
         destination_layout->addLayout(path_row);
-        connect(browse_button, &QPushButton::clicked, this, [this] {
+        connect(browse_button_, &QPushButton::clicked, this, [this] {
             const QString selected = QFileDialog::getExistingDirectory(
                 this, strings(language()).destination, path_edit_->text());
             if (!selected.isEmpty()) path_edit_->setText(QDir(selected).filePath("DeskPet"));
         });
-        browse_button_ = browse_button;
         connect(path_edit_, &QLineEdit::textChanged, this, [this] { updateSummary(); });
 
         auto* options_layout = qobject_cast<QVBoxLayout*>(options_page_->layout());
         autostart_check_ = new QCheckBox;
-        autostart_check_->setChecked(true);
-        options_layout->addWidget(autostart_check_);
+        gpu_check_ = new QCheckBox;
+        renderer_combo_ = new QComboBox;
+        renderer_combo_->addItem("Software", static_cast<int>(Renderer::Software));
+        renderer_combo_->addItem("GPU", static_cast<int>(Renderer::Gpu));
+        fps_combo_ = new QComboBox;
+        for (const int fps : {12, 18, 24, 30, 45, 60, 75}) {
+            fps_combo_->addItem(QString::number(fps) + " FPS", fps);
+        }
+        fps_combo_->setCurrentIndex(fps_combo_->findData(24));
 
+        memory_combo_ = new QComboBox;
+        memory_combo_->addItem("Low", static_cast<int>(MemoryProfile::Low));
+        memory_combo_->addItem("Balanced", static_cast<int>(MemoryProfile::Balanced));
+        memory_combo_->addItem("High", static_cast<int>(MemoryProfile::High));
+        memory_combo_->setCurrentIndex(memory_combo_->findData(static_cast<int>(MemoryProfile::Low)));
+
+        animation_combo_ = new QComboBox;
+        animation_combo_->addItem("Low", static_cast<int>(AnimationQuality::Low));
+        animation_combo_->addItem("Normal", static_cast<int>(AnimationQuality::Normal));
+        animation_combo_->addItem("High", static_cast<int>(AnimationQuality::High));
+        animation_combo_->setCurrentIndex(animation_combo_->findData(static_cast<int>(AnimationQuality::Normal)));
+
+        random_check_ = new QCheckBox;
+        notifications_check_ = new QCheckBox;
+        renderer_label_ = new QLabel;
+        fps_label_ = new QLabel;
+        memory_label_ = new QLabel;
+        animation_label_ = new QLabel;
+
+        options_layout->addWidget(autostart_check_);
+        options_layout->addWidget(gpu_check_);
+        options_layout->addWidget(renderer_label_);
+        options_layout->addWidget(renderer_combo_);
+        options_layout->addWidget(fps_label_);
+        options_layout->addWidget(fps_combo_);
+        options_layout->addWidget(memory_label_);
+        options_layout->addWidget(memory_combo_);
+        options_layout->addWidget(animation_label_);
+        options_layout->addWidget(animation_combo_);
+        options_layout->addWidget(random_check_);
+        options_layout->addWidget(notifications_check_);
+
+        connect(gpu_check_, &QCheckBox::toggled, renderer_combo_, &QComboBox::setEnabled);
         connect(language_combo_, &QComboBox::currentIndexChanged, this, [this] { retranslate(); });
+        connect(gpu_check_, &QCheckBox::toggled, this, [this] { updateSummary(); });
+        connect(renderer_combo_, &QComboBox::currentIndexChanged, this, [this] { updateSummary(); });
+        connect(fps_combo_, &QComboBox::currentIndexChanged, this, [this] { updateSummary(); });
+        connect(memory_combo_, &QComboBox::currentIndexChanged, this, [this] { updateSummary(); });
+        connect(animation_combo_, &QComboBox::currentIndexChanged, this, [this] { updateSummary(); });
+        connect(autostart_check_, &QCheckBox::toggled, this, [this] { updateSummary(); });
+        connect(random_check_, &QCheckBox::toggled, this, [this] { updateSummary(); });
+        connect(notifications_check_, &QCheckBox::toggled, this, [this] { updateSummary(); });
+
+        autostart_check_->setChecked(true);
+        gpu_check_->setChecked(false);
+        renderer_combo_->setCurrentIndex(renderer_combo_->findData(static_cast<int>(Renderer::Software)));
+        random_check_->setChecked(true);
+        notifications_check_->setChecked(false);
         retranslate();
     }
 
 protected:
     void accept() override {
-        if (!install()) return;
-        QWizard::accept();
+        if (install()) QWizard::accept();
     }
 
 private:
@@ -138,13 +198,52 @@ private:
         return page;
     }
 
-    Language language() const {
-        return static_cast<Language>(language_combo_->currentData().toInt());
+    InstallerLanguage language() const {
+        return static_cast<InstallerLanguage>(language_combo_->currentData().toInt());
+    }
+
+    Settings selectedSettings() const {
+        Settings settings = Settings::defaults();
+        settings.language = language() == InstallerLanguage::English ? Language::English : Language::Spanish;
+        settings.autostart = autostart_check_->isChecked();
+        settings.gpu_acceleration = gpu_check_->isChecked();
+        settings.renderer = settings.gpu_acceleration
+            ? static_cast<Renderer>(renderer_combo_->currentData().toInt()) : Renderer::Software;
+        settings.fps = fps_combo_->currentData().toInt();
+        settings.memory_profile = static_cast<MemoryProfile>(memory_combo_->currentData().toInt());
+        settings.animation_quality = static_cast<AnimationQuality>(animation_combo_->currentData().toInt());
+        settings.random_appearance = random_check_->isChecked();
+        settings.notifications = notifications_check_->isChecked();
+        return settings;
+    }
+
+    QString settingText(bool enabled, const QString& yes, const QString& no) const {
+        return enabled ? yes : no;
     }
 
     void updateSummary() {
         const Text t = strings(language());
-        summary_label_->setText(t.summary + "\n\n" + path_edit_->text());
+        const Settings s = selectedSettings();
+        const QString yes = language() == InstallerLanguage::English ? "Yes" : "Sí";
+        const QString no = language() == InstallerLanguage::English ? "No" : "No";
+        const auto profile = [this](int value) {
+            const Text labels = strings(language());
+            if (value == static_cast<int>(MemoryProfile::Low) ||
+                value == static_cast<int>(AnimationQuality::Low)) return labels.low;
+            if (value == static_cast<int>(MemoryProfile::Balanced)) return labels.balanced;
+            if (value == static_cast<int>(AnimationQuality::Normal)) return labels.normal;
+            return labels.high;
+        };
+        QString summary = t.summary + "\n\n" + path_edit_->text() + "\n\n";
+        summary += t.autostart + ": " + settingText(s.autostart, yes, no) + "\n";
+        summary += t.gpu + ": " + settingText(s.gpu_acceleration, yes, no) + "\n";
+        summary += t.renderer + ": " + (s.renderer == Renderer::Gpu ? t.gpu_renderer : t.software) + "\n";
+        summary += t.fps + ": " + QString::number(s.fps) + " FPS\n";
+        summary += t.memory + ": " + profile(static_cast<int>(s.memory_profile)) + "\n";
+        summary += t.animation + ": " + profile(static_cast<int>(s.animation_quality)) + "\n";
+        summary += t.random_appearance + ": " + settingText(s.random_appearance, yes, no) + "\n";
+        summary += t.notifications + ": " + settingText(s.notifications, yes, no);
+        summary_label_->setText(summary);
     }
 
     void retranslate() {
@@ -154,7 +253,8 @@ private:
         setButtonText(QWizard::BackButton, t.back);
         setButtonText(QWizard::CancelButton, t.cancel);
         setButtonText(QWizard::FinishButton, t.install);
-        language_page_->setTitle(t.subtitle);
+        language_page_->setTitle(t.language_prompt);
+        language_prompt_->setText(t.language_prompt);
         welcome_page_->setTitle(t.welcome);
         welcome_label_->setText(t.welcome_body);
         destination_page_->setTitle(t.destination);
@@ -163,6 +263,21 @@ private:
         options_page_->setTitle(t.options);
         options_label_->setText(t.options);
         autostart_check_->setText(t.autostart);
+        gpu_check_->setText(t.gpu);
+        renderer_label_->setText(t.renderer);
+        renderer_combo_->setItemText(0, t.software);
+        renderer_combo_->setItemText(1, t.gpu_renderer);
+        fps_label_->setText(t.fps);
+        memory_label_->setText(t.memory);
+        memory_combo_->setItemText(0, t.low);
+        memory_combo_->setItemText(1, t.balanced);
+        memory_combo_->setItemText(2, t.high);
+        animation_label_->setText(t.animation);
+        animation_combo_->setItemText(0, t.low);
+        animation_combo_->setItemText(1, t.normal);
+        animation_combo_->setItemText(2, t.high);
+        random_check_->setText(t.random_appearance);
+        notifications_check_->setText(t.notifications);
         summary_page_->setTitle(t.summary);
         updateSummary();
     }
@@ -175,14 +290,13 @@ private:
             return false;
         }
 
-        const QString destination = QDir::cleanPath(path_edit_->text());
-        if (destination.isEmpty()) {
-            QMessageBox::warning(this, t.title, t.destination);
+        const QString destination = QDir::cleanPath(path_edit_->text().trimmed());
+        if (destination.isEmpty() || QFileInfo(destination).isFile()) {
+            QMessageBox::warning(this, t.title, t.invalid_destination);
             return false;
         }
 
-        QDir install_dir;
-        if (!install_dir.mkpath(destination)) {
+        if (!QDir().mkpath(destination)) {
             QMessageBox::critical(this, t.install_failed, t.install_failed);
             return false;
         }
@@ -198,16 +312,26 @@ private:
         }
         QFile::setPermissions(target, QFile::permissions(source));
 
+        ConfigManager config_manager(ConfigManager::default_file_path());
+        std::string config_error;
+        if (!config_manager.save(selectedSettings(), &config_error)) {
+            QMessageBox::critical(this, t.install_failed,
+                t.config_failed + "\n" + QString::fromStdString(config_error));
+            return false;
+        }
+
         const QString applications = QDir::homePath() + "/.local/share/applications";
+        const QString autostart_dir = QDir::homePath() + "/.config/autostart";
         if (!QDir().mkpath(applications)) {
             QMessageBox::critical(this, t.install_failed, t.install_failed);
             return false;
         }
-        const QString desktop_file = QDir(applications).filePath("deskpet.desktop");
+
         const QString desktop_contents =
             "[Desktop Entry]\nType=Application\nName=" + t.desktop_name +
             "\nComment=" + t.desktop_comment + "\nExec=\"" + target +
             "\"\nTerminal=false\nCategories=Utility;\n";
+        const QString desktop_file = QDir(applications).filePath("deskpet.desktop");
         QFile desktop(desktop_file);
         if (!desktop.open(QIODevice::WriteOnly | QIODevice::Truncate) ||
             desktop.write(desktop_contents.toUtf8()) < 0) {
@@ -216,7 +340,6 @@ private:
         }
         desktop.close();
 
-        const QString autostart_dir = QDir::homePath() + "/.config/autostart";
         const QString autostart_file = QDir(autostart_dir).filePath("deskpet.desktop");
         if (autostart_check_->isChecked()) {
             if (!QDir().mkpath(autostart_dir)) {
@@ -243,13 +366,25 @@ private:
     QWizardPage* options_page_{};
     QWizardPage* summary_page_{};
     QComboBox* language_combo_{};
+    QLabel* language_prompt_{};
     QLabel* welcome_label_{};
     QLabel* destination_label_{};
     QLabel* options_label_{};
     QLabel* summary_label_{};
+    QLabel* renderer_label_{};
+    QLabel* fps_label_{};
+    QLabel* memory_label_{};
+    QLabel* animation_label_{};
     QLineEdit* path_edit_{};
     QPushButton* browse_button_{};
     QCheckBox* autostart_check_{};
+    QCheckBox* gpu_check_{};
+    QComboBox* renderer_combo_{};
+    QComboBox* fps_combo_{};
+    QComboBox* memory_combo_{};
+    QComboBox* animation_combo_{};
+    QCheckBox* random_check_{};
+    QCheckBox* notifications_check_{};
 };
 
 } // namespace
