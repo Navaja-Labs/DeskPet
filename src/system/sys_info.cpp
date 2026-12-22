@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <string>
+#include <cstdint>
 
 #if defined(_WIN32)
 #define NOMINMAX
@@ -46,6 +47,26 @@ namespace {
         std::getline(input, remainder);
     }
     return 0;
+}
+
+[[nodiscard]] std::uint64_t read_dedicated_vram() {
+    const std::filesystem::path drm_path{"/sys/class/drm"};
+    std::error_code ec;
+    if (!std::filesystem::is_directory(drm_path, ec)) return 0;
+
+    std::uint64_t largest_heap = 0;
+    for (std::filesystem::directory_iterator it{drm_path, ec}, end; !ec && it != end; it.increment(ec)) {
+        const std::string name = it->path().filename().string();
+        if (name.size() <= 4 || name.rfind("card", 0) != 0) continue;
+        const std::string suffix = name.substr(4);
+        if (suffix.find_first_not_of("0123456789") != std::string::npos) continue;
+
+        // Linux DRM exposes this value on drivers with dedicated VRAM (for example amdgpu).
+        std::ifstream memory_file{it->path() / "device" / "mem_info_vram_total"};
+        std::uint64_t bytes = 0;
+        if (memory_file >> bytes) largest_heap = (bytes > largest_heap) ? bytes : largest_heap;
+    }
+    return largest_heap;
 }
 
 [[nodiscard]] std::string detect_drm_devices(bool& detected) {
@@ -108,7 +129,7 @@ SystemInfo SysInfo::detect() {
     if (!env("WAYLAND_DISPLAY").empty()) info.session_protocol = SessionProtocol::Wayland;
     else if (!env("DISPLAY").empty()) info.session_protocol = SessionProtocol::X11;
 
-    info.gpu_devices = detect_drm_devices(info.gpu_detected);
+    info.gpu_devices = detect_drm_devices(info.gpu_detected);\n    info.dedicated_vram_bytes = read_dedicated_vram();
 #else
     info.operating_system = OperatingSystem::Unknown;
 #endif
