@@ -44,7 +44,7 @@ target_link_libraries(deskpet PRIVATE DeskPet::Core deskpet_options)
 if(DESKPET_BUILD_INSTALLER)
     find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
     add_executable(deskpet-installer installer/src/main.cpp)
-    target_link_libraries(deskpet-installer PRIVATE Qt6::Widgets deskpet_options)
+    target_link_libraries(deskpet-installer PRIVATE Qt6::Widgets DeskPet::Core deskpet_options)
     set_target_properties(deskpet-installer PROPERTIES OUTPUT_NAME "deskpet-installer")
 endif()
 
