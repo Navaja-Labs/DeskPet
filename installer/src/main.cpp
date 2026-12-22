@@ -226,21 +226,31 @@ private:
         const Settings s = selectedSettings();
         const QString yes = language() == InstallerLanguage::English ? "Yes" : "Sí";
         const QString no = language() == InstallerLanguage::English ? "No" : "No";
-        const auto profile = [this](int value) {
+        const auto memory_name = [this](MemoryProfile value) {
             const Text labels = strings(language());
-            if (value == static_cast<int>(MemoryProfile::Low) ||
-                value == static_cast<int>(AnimationQuality::Low)) return labels.low;
-            if (value == static_cast<int>(MemoryProfile::Balanced)) return labels.balanced;
-            if (value == static_cast<int>(AnimationQuality::Normal)) return labels.normal;
-            return labels.high;
+            switch (value) {
+            case MemoryProfile::Low: return labels.low;
+            case MemoryProfile::Balanced: return labels.balanced;
+            case MemoryProfile::High: return labels.high;
+            }
+            return labels.low;
+        };
+        const auto animation_name = [this](AnimationQuality value) {
+            const Text labels = strings(language());
+            switch (value) {
+            case AnimationQuality::Low: return labels.low;
+            case AnimationQuality::Normal: return labels.normal;
+            case AnimationQuality::High: return labels.high;
+            }
+            return labels.normal;
         };
         QString summary = t.summary + "\n\n" + path_edit_->text() + "\n\n";
         summary += t.autostart + ": " + settingText(s.autostart, yes, no) + "\n";
         summary += t.gpu + ": " + settingText(s.gpu_acceleration, yes, no) + "\n";
         summary += t.renderer + ": " + (s.renderer == Renderer::Gpu ? t.gpu_renderer : t.software) + "\n";
         summary += t.fps + ": " + QString::number(s.fps) + " FPS\n";
-        summary += t.memory + ": " + profile(static_cast<int>(s.memory_profile)) + "\n";
-        summary += t.animation + ": " + profile(static_cast<int>(s.animation_quality)) + "\n";
+        summary += t.memory + ": " + memory_name(s.memory_profile) + "\n";
+        summary += t.animation + ": " + animation_name(s.animation_quality) + "\n";
         summary += t.random_appearance + ": " + settingText(s.random_appearance, yes, no) + "\n";
         summary += t.notifications + ": " + settingText(s.notifications, yes, no);
         summary_label_->setText(summary);
