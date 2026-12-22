@@ -47,7 +47,8 @@ void print_diagnostics() {
               << "FPS configurados: " << settings.fps << '\n'
               << "Perfil de memoria: " << deskpet::config::to_string(settings.memory_profile) << '\n'
               << "Renderizador preferido: " << deskpet::config::to_string(settings.renderer) << '\n'
-              << "Aceleracion GPU habilitada: " << (settings.gpu_acceleration ? "si" : "no") << '\n';
+              << "Modo GPU: " << deskpet::config::to_string(settings.gpu_mode) << '\n'
+              << "Aceleracion GPU permitida: " << (settings.gpu_acceleration ? "si" : "no") << '\n';
 }
 
 } // namespace
