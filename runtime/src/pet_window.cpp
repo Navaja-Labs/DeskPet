@@ -9,6 +9,7 @@
 #include <QScreen>
 
 #include <algorithm>
+#include <cmath>
 
 namespace deskpet::runtime {
 namespace {
@@ -68,8 +69,8 @@ void PetWindow::paintEvent(QPaintEvent* event) {
     // Temporary vector test mascot: this validates the transparent desktop
     // surface and animation loop before the production fox assets arrive.
     const qreal phase = static_cast<qreal>(animation_clock_.elapsed()) / 1000.0;
-    const qreal bob = settings_.background_animations
-        ? 3.0 * std::sin(phase * 2.2) : 0.0;
+    const qreal bob = settings_.power_saver
+        ? 0.0 : 2.5 * std::sin(phase * 2.2);
     painter.translate(0.0, bob);
 
     QPainterPath shadow;
