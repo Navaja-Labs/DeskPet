@@ -10,7 +10,6 @@
 #include <dxgi.h>
 #elif defined(__linux__)
 #include <fstream>
-#include <sstream>
 #endif
 
 namespace deskpet::system {
@@ -82,17 +81,20 @@ SystemInfo SysInfo::detect() {
 
     IDXGIFactory1* factory = nullptr;
     if (SUCCEEDED(CreateDXGIFactory1(__uuidof(IDXGIFactory1), reinterpret_cast<void**>(&factory)))) {
-        IDXGIAdapter1* adapter = nullptr;
-        for (UINT index = 0; factory->EnumAdapters1(index, &adapter) != DXGI_ERROR_NOT_FOUND; ++index) {
+        for (UINT index = 0; ; ++index) {
+            IDXGIAdapter1* adapter = nullptr;
+            const HRESULT result = factory->EnumAdapters1(index, &adapter);
+            if (result == DXGI_ERROR_NOT_FOUND || FAILED(result) || adapter == nullptr) break;
+
             DXGI_ADAPTER_DESC1 description{};
-            if (SUCCEEDED(adapter->GetDesc1(&description)) && (description.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) == 0U) {
+            if (SUCCEEDED(adapter->GetDesc1(&description)) &&
+                (description.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) == 0U) {
                 info.gpu_detected = true;
                 info.gpu_devices = "Adaptador gráfico detectado";
                 adapter->Release();
                 break;
             }
             adapter->Release();
-            adapter = nullptr;
         }
         factory->Release();
     }
