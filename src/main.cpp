@@ -45,7 +45,7 @@ void print_diagnostics() {
               << "VRAM dedicada detectada: " << (system.dedicated_vram_bytes / deskpet::system::bytes_per_mib) << " MiB\n"
               << "GPU automatica (> 8 GiB): " << (gpu_policy.automatic_gpu_acceleration ? "si" : "no") << '\n'
               << "GPU activa segun perfil: " << (gpu_policy.use_gpu ? "si" : "no") << '\n'
-              << "Presupuesto maximo de VRAM: " << (gpu_policy.memory_budget_bytes / deskpet::system::bytes_per_mib) << " MiB\n'
+              << "Presupuesto maximo de VRAM: " << (gpu_policy.memory_budget_bytes / deskpet::system::bytes_per_mib) << " MiB\n"
               << "Archivo de configuracion: " << config_manager.file_path().string() << '\n'
               << "FPS configurados: " << settings.fps << '\n'
               << "Perfil de memoria: " << deskpet::config::to_string(settings.memory_profile) << '\n'
