@@ -4,11 +4,11 @@ A lightweight, native desktop companion focused on low resource usage and a clea
 
 ## Project status
 
-**Current phase: Phase 1 — Infrastructure (in progress).**
+**Current phase: Configuration and system-detection foundation.**
 
-The repository contains the initial C++20/CMake foundation, a platform-independent core, a minimal executable, basic CTest coverage, and bilingual developer documentation.
+The C++20/CMake project now includes a shared core library, a configuration model and INI persistence, best-effort system information detection, and CTest coverage for these modules.
 
-The native desktop window, DPR software renderer, DPC asset cache, animation system, and pet behavior are not implemented yet.
+The settings interface, installer, native desktop window, DPR software renderer, DPC asset cache, animation system, and pet behavior are not implemented yet. The 8–12 MB memory target is an optimization goal that must be measured; it is not a current measured result.
 
 ## Build
 
@@ -28,7 +28,7 @@ See [English architecture notes](docs/en/ARCHITECTURE.md) and [arquitectura en e
 
 ## Platforms
 
-Linux is the first development target. Windows support is planned. X11 and Wayland will be treated as distinct Linux backends where their capabilities differ.
+Linux is the first development target. Windows-specific system detection is being prepared. X11 and Wayland are detected separately; their windowing capabilities will be handled by dedicated backends.
 
 ## License
 
