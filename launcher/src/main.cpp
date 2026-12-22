@@ -175,7 +175,7 @@ private:
         root->addWidget(settings_card);
         root->addStretch();
 
-        connect(launch_, &QPushButton::clicked, this, [this, english] { start_runtime(english); });
+        connect(launch_, &QPushButton::clicked, this, [this] { start_runtime(); });
         connect(stop_, &QPushButton::clicked, this, [this] { process_.terminate(); });
         connect(save_, &QPushButton::clicked, this, [this, english] { save_settings(english); });
     }
@@ -238,7 +238,7 @@ private:
         }
     }
 
-    void start_runtime(bool english) {
+    void start_runtime() {
         if (runtime_path_.isEmpty() || process_.state() != QProcess::NotRunning) return;
         process_.setProgram(runtime_path_);
         process_.setArguments(QStringList{});
