@@ -166,7 +166,10 @@ int main(int argc, char* argv[]) {
     progress.setValue(3);
     if (!keep_config->isChecked()) {
         const QString config_path = QDir(configHome()).filePath("deskpet");
-        if (QFileInfo::exists(config_path) && !QDir(config_path).removeRecursively()) {
+        const QFileInfo config_info(config_path);
+        const bool config_removed = !config_info.exists() ||
+            (config_info.isSymLink() ? QFile::remove(config_path) : QDir(config_path).removeRecursively());
+        if (!config_removed) {
             writeLog("WARNING", "Could not completely remove configuration: " + config_path);
             QMessageBox::warning(nullptr, "Desinstalador de DeskPet",
                 "La aplicación se eliminó, pero no se pudo borrar toda la configuración.");
