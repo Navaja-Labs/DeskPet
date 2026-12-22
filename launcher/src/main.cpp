@@ -218,7 +218,6 @@ private:
         steam_hide_ = new QCheckBox(tr_text("Hide the pet while a Steam game is running",
                                             "Ocultar la mascota mientras se ejecuta un juego de Steam"));
         steam_hide_->setChecked(settings_.hide_when_steam_game_running);
-        steam_hide_->setWordWrap(true);
         layout->addWidget(steam_hide_);
 
         layout->addStretch();
