@@ -11,14 +11,16 @@ permissions:
 
 jobs:
   linux:
-    name: Linux / C++20
+    name: Linux / C++20 / Qt 6
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Install Ninja
-        run: sudo apt-get update && sudo apt-get install --yes ninja-build
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ninja-build qt6-base-dev
 
       - name: Configure
         run: cmake --preset linux-debug
