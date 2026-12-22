@@ -26,8 +26,9 @@ int main() {
     }
     const auto disabled = gpu_runtime_policy(16ULL * bytes_per_gib, deskpet::config::GpuMode::Disabled);
     const auto efficient_override = gpu_runtime_policy(4ULL * bytes_per_gib, deskpet::config::GpuMode::Efficient);
+    const auto no_adapter = gpu_runtime_policy(16ULL * bytes_per_gib, deskpet::config::GpuMode::Performance, true, false);
     const auto software_override = gpu_runtime_policy(16ULL * bytes_per_gib, deskpet::config::GpuMode::Performance, false);
-    if (disabled.use_gpu || !efficient_override.use_gpu || software_override.use_gpu) {
+    if (disabled.use_gpu || !efficient_override.use_gpu || software_override.use_gpu || no_adapter.use_gpu) {
         std::cerr << "FAIL: explicit GPU profiles must be respected\n";
         return 1;
     }
@@ -35,7 +36,8 @@ int main() {
         above_threshold.memory_budget_bytes != 30ULL * bytes_per_mib ||
         disabled.memory_budget_bytes != 30ULL * bytes_per_mib ||
         efficient_override.memory_budget_bytes != 30ULL * bytes_per_mib ||
-        software_override.memory_budget_bytes != 30ULL * bytes_per_mib) {
+        software_override.memory_budget_bytes != 30ULL * bytes_per_mib ||
+        no_adapter.memory_budget_bytes != 30ULL * bytes_per_mib) {
         std::cerr << "FAIL: GPU memory budget must remain capped at 30 MiB\n";
         return 1;
     }
