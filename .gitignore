@@ -1,0 +1,17 @@
+/build/
+/cmake-build-*/
+/.idea/
+/.vscode/
+*.swp
+*.swo
+*~
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.dylib
+*.exe
+.DS_Store
+Thumbs.db
