@@ -151,12 +151,12 @@ public:
         idle_combo_ = new QComboBox;
         edge_combo_ = new QComboBox;
         cpu_combo_ = new QComboBox;
-        for (const auto& item : {std::pair{"Rara", 0}, {"Normal", 1}, {"Frecuente", 2}}) frequency_combo_->addItem(item.first, item.second);
-        for (const auto& item : {std::pair{"Tranquilo", 0}, {"Normal", 1}, {"Activo", 2}}) movement_combo_->addItem(item.first, item.second);
+        for (const auto& item : {std::pair<const char*, int>{"Rara", 0}, {"Normal", 1}, {"Frecuente", 2}}) frequency_combo_->addItem(item.first, item.second);
+        for (const auto& item : {std::pair<const char*, int>{"Tranquilo", 0}, {"Normal", 1}, {"Activo", 2}}) movement_combo_->addItem(item.first, item.second);
         for (const int seconds : {5, 10, 20, 30}) duration_combo_->addItem(QString::number(seconds) + " s", seconds);
-        for (const auto& item : {std::pair{"Descansar", 0}, {"Explorar", 1}, {"Dormir", 2}}) idle_combo_->addItem(item.first, item.second);
-        for (const auto& item : {std::pair{"Cualquier borde", 0}, {"Izquierdo", 1}, {"Derecho", 2}}) edge_combo_->addItem(item.first, item.second);
-        for (const auto& item : {std::pair{"Reducido", 0}, {"Normal", 1}}) cpu_combo_->addItem(item.first, item.second);
+        for (const auto& item : {std::pair<const char*, int>{"Descansar", 0}, {"Explorar", 1}, {"Dormir", 2}}) idle_combo_->addItem(item.first, item.second);
+        for (const auto& item : {std::pair<const char*, int>{"Cualquier borde", 0}, {"Izquierdo", 1}, {"Derecho", 2}}) edge_combo_->addItem(item.first, item.second);
+        for (const auto& item : {std::pair<const char*, int>{"Reducido", 0}, {"Normal", 1}}) cpu_combo_->addItem(item.first, item.second);
         frequency_combo_->setCurrentIndex(1);
         movement_combo_->setCurrentIndex(1);
         duration_combo_->setCurrentIndex(1);
