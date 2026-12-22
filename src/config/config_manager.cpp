@@ -133,6 +133,7 @@ Settings ConfigManager::load() const {
         else if (key == "always_on_top") settings.always_on_top = parse_bool(value, settings.always_on_top);
         else if (key == "hide_fullscreen") settings.hide_fullscreen = parse_bool(value, settings.hide_fullscreen);
         else if (key == "pause_when_locked") settings.pause_when_locked = parse_bool(value, settings.pause_when_locked);
+        else if (key == "hide_when_steam_game_running") settings.hide_when_steam_game_running = parse_bool(value, settings.hide_when_steam_game_running);
         else if (key == "cpu_profile") settings.cpu_profile = parse_cpu(value);
         else if (key == "background_animations") settings.background_animations = parse_bool(value, settings.background_animations);
         else if (key == "power_saver") settings.power_saver = parse_bool(value, settings.power_saver);
@@ -187,6 +188,7 @@ bool ConfigManager::save(const Settings& settings, std::string* error) const {
                << "always_on_top=" << (settings.always_on_top ? "true" : "false") << '\n'
                << "hide_fullscreen=" << (settings.hide_fullscreen ? "true" : "false") << '\n'
                << "pause_when_locked=" << (settings.pause_when_locked ? "true" : "false") << '\n'
+               << "hide_when_steam_game_running=" << (settings.hide_when_steam_game_running ? "true" : "false") << '\n'
                << "cpu_profile=" << to_string(settings.cpu_profile) << '\n'
                << "background_animations=" << (settings.background_animations ? "true" : "false") << '\n'
                << "power_saver=" << (settings.power_saver ? "true" : "false") << '\n';
