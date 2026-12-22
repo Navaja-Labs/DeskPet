@@ -15,6 +15,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QProgressDialog>
+#include <QProcess>
 #include <QStorageInfo>
 #include <QTemporaryFile>
 #include <QNetworkAccessManager>
@@ -401,7 +402,12 @@ public:
 
 protected:
     void accept() override {
-        if (install()) QWizard::accept();
+        if (!install()) return;
+        if (!installed_launcher_path_.isEmpty() &&
+            !QProcess::startDetached(installed_launcher_path_)) {
+            writeInstallerLog("WARNING", "Installation succeeded, but the launcher could not be started automatically.");
+        }
+        QWizard::accept();
     }
 
 private:
@@ -994,7 +1000,7 @@ private:
         QFile::remove(marker_backup);
         progress.close();
         writeInstallerLog("INFO", "Installation completed successfully at: " + destination);
-        QMessageBox::information(this, t.title, t.installed);
+        installed_launcher_path_ = launcher_target;
         return true;
     }
 
@@ -1031,6 +1037,7 @@ private:
     QComboBox *frequency_combo_{}, *movement_combo_{}, *duration_combo_{}, *idle_combo_{}, *edge_combo_{}, *cpu_combo_{};
     QCheckBox *cursor_check_{}, *multiple_pets_check_{}, *multi_monitor_check_{}, *top_check_{};
     QCheckBox *hide_fullscreen_check_{}, *pause_locked_check_{}, *background_check_{}, *power_saver_check_{};
+    QString installed_launcher_path_;
 };
 
 } // namespace
