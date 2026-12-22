@@ -35,6 +35,7 @@
 #include <QDateTime>
 #include <QStandardPaths>
 #include <QTextStream>
+#include <QSaveFile>
 
 #include <string>
 #include <utility>
@@ -761,9 +762,25 @@ private:
         auto rollback_runtime = [&] {
             QFile::remove(target);
             QFile::remove(uninstaller_target);
+            QFile::remove(QDir(destination).filePath("deskpet-installation.marker"));
             if (had_previous) QFile::rename(backup, target);
             if (had_uninstaller) QFile::rename(uninstaller_backup, uninstaller_target);
         };
+
+        // A marker lets the uninstaller distinguish a DeskPet installation
+        // from an arbitrary folder that happens to contain a file named deskpet.
+        const QString marker_path = QDir(destination).filePath("deskpet-installation.marker");
+        QSaveFile marker(marker_path);
+        const QByteArray marker_contents =
+            QByteArray("DeskPet installation\nVersion=0.1.0\n");
+        if (!marker.open(QIODevice::WriteOnly) ||
+            marker.write(marker_contents) != marker_contents.size() ||
+            !marker.commit()) {
+            rollback_runtime();
+            return fail(language() == InstallerLanguage::English
+                ? "Could not write the installation verification marker."
+                : "No se pudo crear el marcador de verificación de la instalación.");
+        }
 
         if (!step(3, language() == InstallerLanguage::English
                 ? "Saving preferences…" : "Guardando preferencias…")) {
