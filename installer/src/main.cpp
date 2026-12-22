@@ -81,6 +81,7 @@ void writeInstallerLog(const QString& level, const QString& message) {
 using deskpet::config::AnimationQuality;
 using deskpet::config::ConfigManager;
 using deskpet::config::Language;
+using deskpet::config::GpuMode;
 using deskpet::config::MemoryProfile;
 using deskpet::config::Renderer;
 using deskpet::config::Settings;
@@ -263,6 +264,11 @@ public:
         autostart_check_ = new QCheckBox;
         gpu_check_ = new QCheckBox;
         renderer_combo_ = new QComboBox;
+        gpu_mode_combo_ = new QComboBox;
+        gpu_mode_combo_->addItem("Automatic", static_cast<int>(GpuMode::Automatic));
+        gpu_mode_combo_->addItem("Efficient", static_cast<int>(GpuMode::Efficient));
+        gpu_mode_combo_->addItem("Balanced", static_cast<int>(GpuMode::Balanced));
+        gpu_mode_combo_->addItem("Performance", static_cast<int>(GpuMode::Performance));
         renderer_combo_->addItem("Software", static_cast<int>(Renderer::Software));
         renderer_combo_->addItem("GPU", static_cast<int>(Renderer::Gpu));
         fps_combo_ = new QComboBox;
@@ -362,6 +368,7 @@ public:
         gpu_efficiency_note_->setWordWrap(true);
         gpu_efficiency_note_->setStyleSheet("QLabel { color: #aebbd2; font-size: 9pt; padding: 2px 6px 8px 6px; }");
         options_layout->addWidget(gpu_efficiency_note_);
+        options_layout->addWidget(gpu_mode_combo_);
         options_layout->addWidget(fps_label_);
         options_layout->addWidget(fps_combo_);
         options_layout->addWidget(memory_label_);
@@ -375,6 +382,7 @@ public:
         connect(language_combo_, &QComboBox::currentIndexChanged, this, [this] { retranslate(); });
         connect(gpu_check_, &QCheckBox::toggled, this, [this] { updateSummary(); });
         connect(renderer_combo_, &QComboBox::currentIndexChanged, this, [this] { updateSummary(); });
+        connect(gpu_mode_combo_, &QComboBox::currentIndexChanged, this, [this] { updateSummary(); });
         connect(fps_combo_, &QComboBox::currentIndexChanged, this, [this] { updateSummary(); });
         connect(memory_combo_, &QComboBox::currentIndexChanged, this, [this] { updateSummary(); });
         connect(animation_combo_, &QComboBox::currentIndexChanged, this, [this] { updateSummary(); });
@@ -383,7 +391,7 @@ public:
         connect(notifications_check_, &QCheckBox::toggled, this, [this] { updateSummary(); });
 
         autostart_check_->setChecked(true);
-        gpu_check_->setChecked(false);
+        gpu_check_->setChecked(true);
         renderer_combo_->setCurrentIndex(renderer_combo_->findData(static_cast<int>(Renderer::Software)));
         random_check_->setChecked(true);
         notifications_check_->setChecked(false);
@@ -415,9 +423,9 @@ private:
         Settings settings = Settings::defaults();
         settings.language = language() == InstallerLanguage::English ? Language::English : Language::Spanish;
         settings.autostart = autostart_check_->isChecked();
-        settings.gpu_acceleration = gpu_check_->isChecked();
-        settings.renderer = settings.gpu_acceleration
-            ? static_cast<Renderer>(renderer_combo_->currentData().toInt()) : Renderer::Software;
+        settings.gpu_mode = gpu_check_->isChecked() ? static_cast<GpuMode>(gpu_mode_combo_->currentData().toInt()) : GpuMode::Disabled;
+        settings.gpu_acceleration = settings.gpu_mode != GpuMode::Disabled;
+        settings.renderer = settings.gpu_acceleration ? Renderer::Gpu : Renderer::Software;
         settings.fps = fps_combo_->currentData().toInt();
         settings.memory_profile = static_cast<MemoryProfile>(memory_combo_->currentData().toInt());
         settings.animation_quality = static_cast<AnimationQuality>(animation_combo_->currentData().toInt());
@@ -533,6 +541,10 @@ private:
         gpu_check_->setText(t.gpu);
         renderer_label_->setText(t.renderer);
         gpu_efficiency_note_->setText(t.gpu_efficiency_note);
+        gpu_mode_combo_->setItemText(0, language() == InstallerLanguage::English ? "Automatic (> 8 GiB VRAM)" : "Automático (> 8 GiB de VRAM)");
+        gpu_mode_combo_->setItemText(1, language() == InstallerLanguage::English ? "Efficient" : "Eficiente");
+        gpu_mode_combo_->setItemText(2, language() == InstallerLanguage::English ? "Balanced" : "Equilibrado");
+        gpu_mode_combo_->setItemText(3, language() == InstallerLanguage::English ? "Performance" : "Rendimiento");
         renderer_combo_->setItemText(0, t.software);
         renderer_combo_->setItemText(1, t.gpu_renderer);
         fps_label_->setText(t.fps);
@@ -962,6 +974,7 @@ private:
     QCheckBox* autostart_check_{};
     QCheckBox* gpu_check_{};
     QComboBox* renderer_combo_{};
+    QComboBox* gpu_mode_combo_{};
     QComboBox* fps_combo_{};
     QComboBox* memory_combo_{};
     QComboBox* animation_combo_{};
