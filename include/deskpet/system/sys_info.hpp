@@ -16,6 +16,8 @@ struct SystemInfo final {
     std::uint64_t total_memory_bytes{0};
     std::uint64_t dedicated_vram_bytes{0};
     bool gpu_detected{false};
+    bool integrated_gpu_detected{false};
+    bool dedicated_gpu_detected{false};
     std::string gpu_devices{"No se detectó información de GPU"};
 };
 
