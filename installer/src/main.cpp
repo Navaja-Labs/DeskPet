@@ -14,6 +14,10 @@
 #include <QLocale>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QProgressDialog>
+#include <QStorageInfo>
+#include <QTemporaryFile>
+#include <QFileInfo>
 #include <QScrollArea>
 #include <QWidget>
 #include <QVBoxLayout>
@@ -447,7 +451,8 @@ private:
     bool install() {
         const Text t = strings(language());
         const QString source = QDir(QCoreApplication::applicationDirPath()).filePath("deskpet");
-        if (!QFileInfo(source).isFile()) {
+        const QFileInfo source_info(source);
+        if (!source_info.isFile() || !source_info.isReadable()) {
             QMessageBox::critical(this, t.title, t.missing_runtime);
             return false;
         }
@@ -458,66 +463,182 @@ private:
             return false;
         }
 
-        if (!QDir().mkpath(destination)) {
-            QMessageBox::critical(this, t.install_failed, t.install_failed);
+        // Preflight: verify the destination parent and available disk space before
+        // touching an existing installation.
+        QDir parent(QFileInfo(destination).absolutePath());
+        if (!parent.exists() && !QDir().mkpath(parent.absolutePath())) {
+            QMessageBox::critical(this, t.install_failed,
+                language() == InstallerLanguage::English
+                    ? "The parent directory cannot be created."
+                    : "No se puede crear el directorio contenedor.");
+            return false;
+        }
+        const QFileInfo parent_info(parent.absolutePath());
+        if (!parent_info.isDir() || !parent_info.isWritable()) {
+            QMessageBox::critical(this, t.install_failed,
+                language() == InstallerLanguage::English
+                    ? "The destination is not writable."
+                    : "No hay permisos de escritura en el destino.");
+            return false;
+        }
+        const QStorageInfo storage(parent.absolutePath());
+        if (storage.isValid() && storage.isReady() &&
+            storage.bytesAvailable() < source_info.size() + 2 * 1024 * 1024) {
+            QMessageBox::critical(this, t.install_failed,
+                language() == InstallerLanguage::English
+                    ? "Not enough free disk space."
+                    : "No hay suficiente espacio libre en disco.");
             return false;
         }
 
         const QString target = QDir(destination).filePath("deskpet");
-        if (QFile::exists(target) && !QFile::remove(target)) {
-            QMessageBox::critical(this, t.install_failed, t.install_failed);
-            return false;
-        }
-        if (!QFile::copy(source, target)) {
-            QMessageBox::critical(this, t.install_failed, t.install_failed);
-            return false;
-        }
-        QFile::setPermissions(target, QFile::permissions(source));
+        const QString staged = target + ".new";
+        const QString backup = target + ".backup";
+        const QString applications = QDir::homePath() + "/.local/share/applications";
+        const QString autostart_dir = QDir::homePath() + "/.config/autostart";
+        const QString desktop_file = QDir(applications).filePath("deskpet.desktop");
+        const QString autostart_file = QDir(autostart_dir).filePath("deskpet.desktop");
 
+        QProgressDialog progress(
+            language() == InstallerLanguage::English ? "Preparing installation…" : "Preparando la instalación…",
+            language() == InstallerLanguage::English ? "Cancel" : "Cancelar",
+            0, 5, this);
+        progress.setWindowTitle(t.title);
+        progress.setWindowModality(Qt::WindowModal);
+        progress.setMinimumDuration(0);
+        progress.setValue(0);
+        auto step = [&progress](int value, const QString& message) {
+            progress.setLabelText(message);
+            progress.setValue(value);
+            QCoreApplication::processEvents();
+            return !progress.wasCanceled();
+        };
+        auto fail = [this, &t](const QString& message) {
+            QMessageBox::critical(this, t.install_failed, message);
+            return false;
+        };
+
+        if (!step(1, language() == InstallerLanguage::English
+                ? "Checking installation files…" : "Comprobando archivos de instalación…")) return false;
+
+        if (!QDir().mkpath(destination)) {
+            return fail(language() == InstallerLanguage::English
+                ? "Could not create the installation directory."
+                : "No se pudo crear el directorio de instalación.");
+        }
+        QFile::remove(staged);
+        QFile::remove(backup);
+
+        if (!step(2, language() == InstallerLanguage::English
+                ? "Copying runtime…" : "Copiando el ejecutable…")) return false;
+        if (!QFile::copy(source, staged)) {
+            QFile::remove(staged);
+            return fail(language() == InstallerLanguage::English
+                ? "Could not stage the runtime executable."
+                : "No se pudo preparar el ejecutable.");
+        }
+        if (!QFile::setPermissions(staged, source_info.permissions())) {
+            QFile::remove(staged);
+            return fail(language() == InstallerLanguage::English
+                ? "Could not set runtime permissions."
+                : "No se pudieron establecer los permisos del ejecutable.");
+        }
+
+        // Keep the previous runtime until the staged copy is ready. On any later
+        // failure, restore it instead of leaving a half-updated installation.
+        const bool had_previous = QFileInfo::exists(target);
+        if (had_previous && !QFile::rename(target, backup)) {
+            QFile::remove(staged);
+            return fail(language() == InstallerLanguage::English
+                ? "Could not back up the existing installation."
+                : "No se pudo respaldar la instalación existente.");
+        }
+        if (!QFile::rename(staged, target)) {
+            if (had_previous) QFile::rename(backup, target);
+            QFile::remove(staged);
+            return fail(language() == InstallerLanguage::English
+                ? "Could not activate the new runtime."
+                : "No se pudo activar el nuevo ejecutable.");
+        }
+
+        auto rollback_runtime = [&] {
+            QFile::remove(target);
+            if (had_previous) QFile::rename(backup, target);
+        };
+
+        if (!step(3, language() == InstallerLanguage::English
+                ? "Saving preferences…" : "Guardando preferencias…")) {
+            rollback_runtime();
+            return false;
+        }
         ConfigManager config_manager(ConfigManager::default_file_path());
         std::string config_error;
         if (!config_manager.save(selectedSettings(), &config_error)) {
-            QMessageBox::critical(this, t.install_failed,
-                t.config_failed + "\n" + QString::fromStdString(config_error));
-            return false;
+            rollback_runtime();
+            return fail(t.config_failed + "\n" + QString::fromStdString(config_error));
         }
 
-        const QString applications = QDir::homePath() + "/.local/share/applications";
-        const QString autostart_dir = QDir::homePath() + "/.config/autostart";
+        if (!step(4, language() == InstallerLanguage::English
+                ? "Creating application shortcuts…" : "Creando accesos de aplicación…")) {
+            rollback_runtime();
+            return false;
+        }
         if (!QDir().mkpath(applications)) {
-            QMessageBox::critical(this, t.install_failed, t.install_failed);
-            return false;
+            rollback_runtime();
+            return fail(language() == InstallerLanguage::English
+                ? "Could not create the application menu directory."
+                : "No se pudo crear el directorio del menú de aplicaciones.");
         }
-
         const QString desktop_contents =
             "[Desktop Entry]\nType=Application\nName=" + t.desktop_name +
             "\nComment=" + t.desktop_comment + "\nExec=\"" + target +
             "\"\nTerminal=false\nCategories=Utility;\n";
-        const QString desktop_file = QDir(applications).filePath("deskpet.desktop");
-        QFile desktop(desktop_file);
-        if (!desktop.open(QIODevice::WriteOnly | QIODevice::Truncate) ||
-            desktop.write(desktop_contents.toUtf8()) < 0) {
-            QMessageBox::critical(this, t.install_failed, t.install_failed);
-            return false;
+        QTemporaryFile desktop_temp(QDir(applications).filePath(".deskpet-desktop-XXXXXX"));
+        desktop_temp.setAutoRemove(false);
+        if (!desktop_temp.open() || desktop_temp.write(desktop_contents.toUtf8()) < 0) {
+            rollback_runtime();
+            return fail(language() == InstallerLanguage::English
+                ? "Could not write the application shortcut."
+                : "No se pudo escribir el acceso del menú.");
         }
-        desktop.close();
+        const QString desktop_temp_name = desktop_temp.fileName();
+        desktop_temp.close();
+        QFile::remove(desktop_file);
+        if (!QFile::rename(desktop_temp_name, desktop_file)) {
+            QFile::remove(desktop_temp_name);
+            rollback_runtime();
+            return fail(language() == InstallerLanguage::English
+                ? "Could not activate the application shortcut."
+                : "No se pudo activar el acceso del menú.");
+        }
 
-        const QString autostart_file = QDir(autostart_dir).filePath("deskpet.desktop");
         if (autostart_check_->isChecked()) {
             if (!QDir().mkpath(autostart_dir)) {
-                QMessageBox::critical(this, t.install_failed, t.install_failed);
-                return false;
+                rollback_runtime();
+                return fail(language() == InstallerLanguage::English
+                    ? "Could not create the autostart directory."
+                    : "No se pudo crear el directorio de inicio automático.");
             }
+            QFile::remove(autostart_file);
             QFile autostart(autostart_file);
             if (!autostart.open(QIODevice::WriteOnly | QIODevice::Truncate) ||
                 autostart.write(desktop_contents.toUtf8()) < 0) {
-                QMessageBox::critical(this, t.install_failed, t.install_failed);
-                return false;
+                rollback_runtime();
+                return fail(language() == InstallerLanguage::English
+                    ? "Could not configure autostart."
+                    : "No se pudo configurar el inicio automático.");
             }
         } else {
             QFile::remove(autostart_file);
         }
 
+        if (!step(5, language() == InstallerLanguage::English
+                ? "Finishing…" : "Finalizando…")) {
+            rollback_runtime();
+            return false;
+        }
+        QFile::remove(backup);
+        progress.close();
         QMessageBox::information(this, t.title, t.installed);
         return true;
     }
