@@ -11,7 +11,6 @@
 #include <QTextStream>
 #include <QStringList>
 #include <QVBoxLayout>
-#include <QVBoxLayout>
 #include <QWidget>
 
 namespace {
