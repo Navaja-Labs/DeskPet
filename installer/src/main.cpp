@@ -509,8 +509,8 @@ private:
         QMessageBox::information(this, english ? "DeskPet updates" : "Actualizaciones de DeskPet",
             newer
                 ? (english ? "A newer release is available: " : "Hay una versión más reciente: ") + latest_tag +
-                  (english ? "\\nDownload it from the official releases page."
-                           : "\\nDescárgala desde la página oficial de versiones.")
+                  (english ? "\nDownload it from the official releases page."
+                           : "\nDescárgala desde la página oficial de versiones.")
                 : (english ? "DeskPet is up to date (" : "DeskPet está actualizado (") + current + ").");
     }
 
@@ -720,9 +720,13 @@ private:
         }
 
         const QString uninstall_contents =
-            "[Desktop Entry]\\nType=Application\\nName=Uninstall DeskPet\\n"
-            "Comment=Remove DeskPet from this user account\\nExec=\\\"" +
-            uninstaller_target + "\\\"\\nTerminal=false\\nCategories=Utility;\\n";
+            "[Desktop Entry]\n"
+            "Type=Application\n"
+            "Name=Uninstall DeskPet\n"
+            "Comment=Remove DeskPet from this user account\n"
+            "Exec=\\" + uninstaller_target + "\\"\n"
+            "Terminal=false\n"
+            "Categories=Utility;\n";
         QFile uninstall_entry(QDir(applications).filePath("deskpet-uninstall.desktop"));
         if (!uninstall_entry.open(QIODevice::WriteOnly | QIODevice::Truncate) ||
             uninstall_entry.write(uninstall_contents.toUtf8()) < 0) {
