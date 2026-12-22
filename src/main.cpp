@@ -2,6 +2,7 @@
 #include "deskpet/core/application.hpp"
 #include "deskpet/system/sys_info.hpp"
 #include "deskpet/system/gpu_policy.hpp"
+#include "deskpet/system/steam_game_monitor.hpp"
 
 #include <cstdint>
 #include <iostream>
@@ -15,7 +16,8 @@ void print_help(const deskpet::core::Application& application) {
               << "Opciones:\n"
               << "  --help          Muestra esta ayuda.\n"
               << "  --version       Muestra la version.\n"
-              << "  --diagnostics   Muestra la deteccion del sistema y la configuracion.\n";
+              << "  --diagnostics   Muestra la deteccion del sistema y la configuracion.\n"
+              << "  --steam-status  Comprueba si Steam y un juego de Steam estan activos.\n";
 }
 
 void print_diagnostics() {
@@ -54,6 +56,17 @@ void print_diagnostics() {
               << "Aceleracion GPU permitida: " << (settings.gpu_acceleration ? "si" : "no") << '\n';
 }
 
+void print_steam_status() {
+    const auto status = deskpet::system::SteamGameMonitor::detect();
+    std::cout << "=== Estado de Steam ===\n"
+              << "Deteccion disponible: " << (status.detection_supported ? "si" : "no") << '\n'
+              << "Cliente Steam: " << (status.client_running ? "abierto" : "cerrado/no detectado") << '\n'
+              << "Juego de Steam: " << (status.game_running ? "ejecutandose" : "no detectado") << '\n';
+    if (status.game_running) {
+        std::cout << "Proceso: " << status.game_process_name << " (PID " << status.game_process_id << ")\n";
+    }
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -72,6 +85,14 @@ int main(int argc, char* argv[]) {
     }
     if (argument == "--version" || argument == "-v") {
         std::cout << application.name() << " " << application.version() << '\n';
+        return 0;
+    }
+    if (argument == "--steam-status") {
+        if (argc != 2) {
+            std::cerr << "--steam-status no acepta argumentos adicionales.\n";
+            return 2;
+        }
+        print_steam_status();
         return 0;
     }
     if (argument == "--diagnostics") {
