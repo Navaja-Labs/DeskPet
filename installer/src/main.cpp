@@ -813,6 +813,7 @@ private:
         if (had_previous && !QFile::rename(target, backup)) {
             QFile::remove(staged);
             QFile::remove(uninstaller_staged);
+            QFile::remove(launcher_staged);
             return fail(language() == InstallerLanguage::English
                 ? "Could not back up the existing installation."
                 : "No se pudo respaldar la instalación existente.");
@@ -852,6 +853,8 @@ private:
             QFile::remove(target);
             if (had_previous) QFile::rename(backup, target);
             if (had_uninstaller) QFile::rename(uninstaller_backup, uninstaller_target);
+            if (had_launcher) QFile::rename(launcher_backup, launcher_target);
+            QFile::remove(launcher_staged);
             return fail(language() == InstallerLanguage::English
                 ? "Could not activate the uninstaller."
                 : "No se pudo activar el desinstalador.");
