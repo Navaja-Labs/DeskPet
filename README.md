@@ -14,6 +14,10 @@ The installer expects both `deskpet` and `deskpet-uninstaller` beside `deskpet-i
 
 The native desktop window, DPR software renderer, DPC asset cache, animation system, and pet behavior are not implemented yet. Installer preferences are persisted, while runtime enforcement will be implemented with those subsystems. The process memory budget is **up to 20 MB as a design target**, not a measured result or guarantee.
 
+### GPU and memory efficiency
+
+The 20 MB target refers to **system RAM used by the DeskPet process**, not VRAM. System RAM cannot simply be transferred into dedicated GPU memory. Integrated GPUs may dynamically share system RAM, while dedicated GPUs use their own VRAM; forcing extra shared-memory use would not inherently improve smoothness and could reduce memory available to the system. DeskPet will prioritize low-overhead rendering: a configurable frame-rate cap, low-detail animation mode, no idle/background redraws, pausing when hidden or locked, compact texture assets, and cached/reused render resources. GPU acceleration will be optional and should use an efficiency-oriented profile by default rather than continuously rendering at maximum speed. These are design goals; actual GPU/RAM use must be measured once the graphical runtime exists.
+
 ## Build
 
 Requirements: CMake 3.20+, a C++20 compiler, Ninja (recommended), and Qt 6 Widgets and Network (6.2+).
