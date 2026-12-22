@@ -66,6 +66,7 @@ int main(int argc, char* argv[]) {
     progress.setLabelText("Eliminando accesos directos…");
     progress.setValue(2);
     QFile::remove(QDir::homePath() + "/.local/share/applications/deskpet.desktop");
+    QFile::remove(QDir::homePath() + "/.local/share/applications/deskpet-uninstall.desktop");
     QFile::remove(QDir::homePath() + "/.config/autostart/deskpet.desktop");
 
     progress.setLabelText("Procesando configuración…");
