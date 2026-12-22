@@ -2,6 +2,7 @@
 namespace deskpet::config {
 Settings Settings::defaults() noexcept { return Settings{}; }
 std::string to_string(Renderer v){return v==Renderer::Gpu?"gpu":"software";}
+std::string to_string(GpuMode v){switch(v){case GpuMode::Automatic:return "automatic";case GpuMode::Efficient:return "efficient";case GpuMode::Balanced:return "balanced";case GpuMode::Performance:return "performance";case GpuMode::Disabled:return "disabled";}return "automatic";}
 std::string to_string(MemoryProfile v){switch(v){case MemoryProfile::Low:return "low";case MemoryProfile::Balanced:return "balanced";case MemoryProfile::High:return "high";}return "low";}
 std::string to_string(AnimationQuality v){switch(v){case AnimationQuality::Low:return "low";case AnimationQuality::Normal:return "normal";case AnimationQuality::High:return "high";}return "normal";}
 std::string to_string(Language v){return v==Language::English?"en":"es";}
