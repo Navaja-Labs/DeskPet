@@ -37,7 +37,7 @@ Abrir el instalador:
 ./build/debug/deskpet-installer
 ```
 
-El instalador es independiente y debe estar en el mismo directorio que el ejecutable `deskpet`. Su primera pantalla permite elegir Español o English; detecta el idioma del sistema como selección inicial. La instalación actual es por usuario, dentro de `~/.local/share/DeskPet`, crea una entrada del menú de aplicaciones y permite activar el inicio automático.
+El instalador es independiente y debe estar en el mismo directorio que el ejecutable `deskpet`. Su primera pantalla permite elegir Español o English; detecta el idioma del sistema como selección inicial. La instalación actual es por usuario, dentro de `~/.local/share/DeskPet`, crea una entrada del menú de aplicaciones y permite activar el inicio automático y configurar comportamiento (frecuencia, movimiento, duración visible, descanso, interacción y varias mascotas), escritorio (borde de aparición, monitores, superposición y pantalla completa) y rendimiento (FPS, memoria, CPU, animaciones en segundo plano y ahorro de energía). Las preferencias se guardan en `config.ini`; su aplicación efectiva llegará con los módulos correspondientes del runtime.
 
 **Estado:** el instalador copia el ejecutable de runtime existente. El runtime actual todavía es una base de línea de comandos, no la mascota de escritorio final. Windows y el desinstalador dedicado se implementarán en etapas posteriores.
 
