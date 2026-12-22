@@ -32,4 +32,4 @@ Linux is the first development target. Windows support is planned. X11 and Wayla
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+The project license has not been selected yet.
