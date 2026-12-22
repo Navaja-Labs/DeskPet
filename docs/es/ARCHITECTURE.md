@@ -34,6 +34,10 @@ El idioma se detecta desde el entorno del sistema; si no se reconoce español o 
 
 La configuración se almacena en `$XDG_CONFIG_HOME/deskpet/config.ini` o, si no existe una ruta XDG válida, en `~/.config/deskpet/config.ini`. En Windows se utiliza AppData.
 
+## Presupuesto de memoria
+
+El objetivo de diseño para el proceso principal es mantenerse en un máximo orientativo de **20 MB de RAM**. No es una medición actual ni una garantía: se validará con compilaciones optimizadas y mediciones reales a medida que se incorporen la ventana, el renderizador y los recursos. La estabilidad y la calidad de la arquitectura tienen prioridad sobre microoptimizaciones que compliquen el código.
+
 ## Detección del sistema
 
 La detección Linux consulta variables de entorno, `/proc/meminfo` y entradas DRM de `/sys/class/drm`. En Windows se consultan APIs nativas para memoria y adaptadores DXGI. Detectar una GPU no significa que exista un backend de renderizado acelerado compatible.
