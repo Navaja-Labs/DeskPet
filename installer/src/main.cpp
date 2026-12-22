@@ -310,7 +310,7 @@ public:
         top_check_->setChecked(true);
         hide_fullscreen_check_->setChecked(true);
         pause_locked_check_->setChecked(true);
-        options_layout->addWidget(new QLabel("Comportamiento / Behavior"));
+        options_layout->addWidget(behavior_heading_ = new QLabel);
         options_layout->addWidget(frequency_label_ = new QLabel);
         options_layout->addWidget(frequency_combo_);
         options_layout->addWidget(movement_label_ = new QLabel);
@@ -321,14 +321,14 @@ public:
         options_layout->addWidget(idle_combo_);
         options_layout->addWidget(cursor_check_);
         options_layout->addWidget(multiple_pets_check_);
-        options_layout->addWidget(new QLabel("Escritorio / Desktop"));
+        options_layout->addWidget(desktop_heading_ = new QLabel);
         options_layout->addWidget(edge_label_ = new QLabel);
         options_layout->addWidget(edge_combo_);
         options_layout->addWidget(multi_monitor_check_);
         options_layout->addWidget(top_check_);
         options_layout->addWidget(hide_fullscreen_check_);
         options_layout->addWidget(pause_locked_check_);
-        options_layout->addWidget(new QLabel("Rendimiento / Performance"));
+        options_layout->addWidget(performance_heading_ = new QLabel);
         options_layout->addWidget(cpu_label_ = new QLabel);
         options_layout->addWidget(cpu_combo_);
         options_layout->addWidget(background_check_);
@@ -534,6 +534,9 @@ private:
         animation_combo_->setItemText(2, t.high);
         random_check_->setText(t.random_appearance);
         notifications_check_->setText(t.notifications);
+        behavior_heading_->setText(language() == InstallerLanguage::English ? "Behavior" : "Comportamiento");
+        desktop_heading_->setText(language() == InstallerLanguage::English ? "Desktop integration" : "Integración con el escritorio");
+        performance_heading_->setText(language() == InstallerLanguage::English ? "Performance" : "Rendimiento");
         frequency_label_->setText(language() == InstallerLanguage::English ? "Appearance frequency" : "Frecuencia de aparición");
         movement_label_->setText(language() == InstallerLanguage::English ? "Movement" : "Movimiento");
         duration_label_->setText(language() == InstallerLanguage::English ? "Visible duration" : "Tiempo visible");
@@ -951,6 +954,7 @@ private:
     QComboBox* animation_combo_{};
     QCheckBox* random_check_{};
     QCheckBox* notifications_check_{};
+    QLabel *behavior_heading_{}, *desktop_heading_{}, *performance_heading_{};
     QLabel *frequency_label_{}, *movement_label_{}, *duration_label_{}, *idle_label_{}, *edge_label_{}, *cpu_label_{};
     QComboBox *frequency_combo_{}, *movement_combo_{}, *duration_combo_{}, *idle_combo_{}, *edge_combo_{}, *cpu_combo_{};
     QCheckBox *cursor_check_{}, *multiple_pets_check_{}, *multi_monitor_check_{}, *top_check_{};
