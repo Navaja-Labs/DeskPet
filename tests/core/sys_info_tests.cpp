@@ -1,4 +1,5 @@
 #include "deskpet/system/sys_info.hpp"
+#include "deskpet/system/gpu_policy.hpp"
 
 #include <iostream>
 
