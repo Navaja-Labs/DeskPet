@@ -108,7 +108,7 @@ Text strings(InstallerLanguage language) {
             "Target frame rate", "Memory profile", "Low", "Balanced", "High",
             "Animation quality", "Normal", "Show random appearances",
             "Enable notifications", "Ready to install", "Install",
-            "The DeskPet runtime (deskpet) was not found next to this installer.",
+            "The DeskPet runtime, native launcher, or uninstaller was not found next to this installer.",
             "Installation failed", "DeskPet was installed successfully.",
             "DeskPet", "A lightweight desktop companion",
             "Choose a valid installation folder.", "Could not save DeskPet settings.",
@@ -125,7 +125,7 @@ Text strings(InstallerLanguage language) {
         "Límite de fotogramas", "Perfil de memoria", "Bajo", "Equilibrado", "Alto",
         "Calidad de animaciones", "Normal", "Mostrar apariciones aleatorias",
         "Activar notificaciones", "Todo está listo para instalar", "Instalar",
-        "No se encontró el ejecutable deskpet junto al instalador.",
+        "No se encontró deskpet, deskpet-launcher o deskpet-uninstaller junto al instalador.",
         "Error de instalación", "DeskPet se instaló correctamente.",
         "DeskPet", "Una mascota ligera para tu escritorio",
         "Selecciona una carpeta de instalación válida.", "No se pudo guardar la configuración de DeskPet.",
@@ -659,11 +659,15 @@ private:
         const Text t = strings(language());
         const QString source = QDir(QCoreApplication::applicationDirPath()).filePath("deskpet");
         const QString uninstaller_source = QDir(QCoreApplication::applicationDirPath()).filePath("deskpet-uninstaller");
+        const QString launcher_source = QDir(QCoreApplication::applicationDirPath()).filePath("deskpet-launcher");
         const QFileInfo source_info(source);
         const QFileInfo uninstaller_source_info(uninstaller_source);
+        const QFileInfo launcher_source_info(launcher_source);
         if (!source_info.isFile() || !source_info.isReadable() || !source_info.isExecutable() ||
             !uninstaller_source_info.isFile() || !uninstaller_source_info.isReadable() ||
-            !uninstaller_source_info.isExecutable()) {
+            !uninstaller_source_info.isExecutable() ||
+            !launcher_source_info.isFile() || !launcher_source_info.isReadable() ||
+            !launcher_source_info.isExecutable()) {
             writeInstallerLog("ERROR", "Runtime or uninstaller is missing, unreadable, or not executable.");
             QMessageBox::critical(this, t.title, t.missing_runtime);
             return false;
@@ -716,6 +720,9 @@ private:
         const QString uninstaller_target = QDir(destination).filePath("deskpet-uninstaller");
         const QString uninstaller_staged = uninstaller_target + ".new";
         const QString uninstaller_backup = uninstaller_target + ".backup";
+        const QString launcher_target = QDir(destination).filePath("deskpet-launcher");
+        const QString launcher_staged = launcher_target + ".new";
+        const QString launcher_backup = launcher_target + ".backup";
         const QString applications = QDir(xdgDataHome()).filePath("applications");
         const QString autostart_dir = QDir(xdgConfigHome()).filePath("autostart");
         const QString desktop_file = QDir(applications).filePath("deskpet.desktop");
@@ -725,8 +732,9 @@ private:
 
         // Never discard recovery backups left by an interrupted installation.
         if (QFileInfo::exists(backup) || QFileInfo::exists(uninstaller_backup) ||
-            QFileInfo::exists(marker_backup_path) || QFileInfo::exists(staged) ||
-            QFileInfo::exists(uninstaller_staged)) {
+            QFileInfo::exists(launcher_backup) || QFileInfo::exists(marker_backup_path) ||
+            QFileInfo::exists(staged) || QFileInfo::exists(uninstaller_staged) ||
+            QFileInfo::exists(launcher_staged)) {
             writeInstallerLog("ERROR", "Recovery backup detected; refusing to overwrite it: " + destination);
             QMessageBox::critical(this, t.install_failed,
                 language() == InstallerLanguage::English
@@ -778,9 +786,12 @@ private:
             QFileDevice::ReadGroup | QFileDevice::ExeGroup |
             QFileDevice::ReadOther | QFileDevice::ExeOther;
         if (!QFile::copy(uninstaller_source, uninstaller_staged) ||
-            !QFile::setPermissions(uninstaller_staged, executable_permissions)) {
+            !QFile::setPermissions(uninstaller_staged, executable_permissions) ||
+            !QFile::copy(launcher_source, launcher_staged) ||
+            !QFile::setPermissions(launcher_staged, executable_permissions)) {
             QFile::remove(staged);
             QFile::remove(uninstaller_staged);
+            QFile::remove(launcher_staged);
             return fail(language() == InstallerLanguage::English
                 ? "Could not prepare the uninstaller component."
                 : "No se pudo preparar el componente desinstalador.");
@@ -788,6 +799,7 @@ private:
         if (!QFile::setPermissions(staged, executable_permissions)) {
             QFile::remove(staged);
             QFile::remove(uninstaller_staged);
+            QFile::remove(launcher_staged);
             return fail(language() == InstallerLanguage::English
                 ? "Could not set runtime permissions."
                 : "No se pudieron establecer los permisos del ejecutable.");
@@ -797,9 +809,11 @@ private:
         // failure, restore it instead of leaving a half-updated installation.
         const bool had_previous = QFileInfo::exists(target);
         const bool had_uninstaller = QFileInfo::exists(uninstaller_target);
+        const bool had_launcher = QFileInfo::exists(launcher_target);
         if (had_previous && !QFile::rename(target, backup)) {
             QFile::remove(staged);
             QFile::remove(uninstaller_staged);
+            QFile::remove(launcher_staged);
             return fail(language() == InstallerLanguage::English
                 ? "Could not back up the existing installation."
                 : "No se pudo respaldar la instalación existente.");
@@ -808,15 +822,28 @@ private:
             if (had_previous) QFile::rename(backup, target);
             QFile::remove(staged);
             QFile::remove(uninstaller_staged);
+            QFile::remove(launcher_staged);
             return fail(language() == InstallerLanguage::English
                 ? "Could not back up the previous uninstaller."
                 : "No se pudo respaldar el desinstalador anterior.");
         }
-        if (!QFile::rename(staged, target)) {
+        if (had_launcher && !QFile::rename(launcher_target, launcher_backup)) {
             if (had_previous) QFile::rename(backup, target);
             if (had_uninstaller) QFile::rename(uninstaller_backup, uninstaller_target);
             QFile::remove(staged);
             QFile::remove(uninstaller_staged);
+            QFile::remove(launcher_staged);
+            return fail(language() == InstallerLanguage::English
+                ? "Could not back up the previous launcher."
+                : "No se pudo respaldar el launcher anterior.");
+        }
+        if (!QFile::rename(staged, target)) {
+            if (had_previous) QFile::rename(backup, target);
+            if (had_uninstaller) QFile::rename(uninstaller_backup, uninstaller_target);
+            if (had_launcher) QFile::rename(launcher_backup, launcher_target);
+            QFile::remove(staged);
+            QFile::remove(uninstaller_staged);
+            QFile::remove(launcher_staged);
             return fail(language() == InstallerLanguage::English
                 ? "Could not activate the new runtime."
                 : "No se pudo activar el nuevo ejecutable.");
@@ -826,9 +853,21 @@ private:
             QFile::remove(target);
             if (had_previous) QFile::rename(backup, target);
             if (had_uninstaller) QFile::rename(uninstaller_backup, uninstaller_target);
+            if (had_launcher) QFile::rename(launcher_backup, launcher_target);
+            QFile::remove(launcher_staged);
             return fail(language() == InstallerLanguage::English
                 ? "Could not activate the uninstaller."
                 : "No se pudo activar el desinstalador.");
+        }
+        if (!QFile::rename(launcher_staged, launcher_target)) {
+            QFile::remove(target);
+            QFile::remove(uninstaller_target);
+            if (had_previous) QFile::rename(backup, target);
+            if (had_uninstaller) QFile::rename(uninstaller_backup, uninstaller_target);
+            if (had_launcher) QFile::rename(launcher_backup, launcher_target);
+            return fail(language() == InstallerLanguage::English
+                ? "Could not activate the native launcher."
+                : "No se pudo activar el launcher nativo.");
         }
         const QString marker_path = QDir(destination).filePath("deskpet-installation.marker");
         const QString marker_backup = marker_path + ".backup";
@@ -836,9 +875,11 @@ private:
         auto rollback_runtime = [&] {
             QFile::remove(target);
             QFile::remove(uninstaller_target);
+            QFile::remove(launcher_target);
             QFile::remove(marker_path);
             if (had_previous) QFile::rename(backup, target);
             if (had_uninstaller) QFile::rename(uninstaller_backup, uninstaller_target);
+            if (had_launcher) QFile::rename(launcher_backup, launcher_target);
             if (had_marker) QFile::rename(marker_backup, marker_path);
         };
 
@@ -887,7 +928,7 @@ private:
         }
         const QString desktop_contents =
             "[Desktop Entry]\nType=Application\nName=" + t.desktop_name +
-            "\nComment=" + t.desktop_comment + "\nExec=\"" + target +
+            "\nComment=" + t.desktop_comment + "\nExec=\"" + launcher_target +
             "\"\nTerminal=false\nCategories=Utility;\n";
         QTemporaryFile desktop_temp(QDir(applications).filePath(".deskpet-desktop-XXXXXX"));
         desktop_temp.setAutoRemove(false);
@@ -949,6 +990,7 @@ private:
         }
         QFile::remove(backup);
         QFile::remove(uninstaller_backup);
+        QFile::remove(launcher_backup);
         QFile::remove(marker_backup);
         progress.close();
         writeInstallerLog("INFO", "Installation completed successfully at: " + destination);
