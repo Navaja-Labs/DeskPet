@@ -720,13 +720,9 @@ private:
         }
 
         const QString uninstall_contents =
-            "[Desktop Entry]\n"
-            "Type=Application\n"
-            "Name=Uninstall DeskPet\n"
-            "Comment=Remove DeskPet from this user account\n"
-            "Exec=\\" + uninstaller_target + "\\"\n"
-            "Terminal=false\n"
-            "Categories=Utility;\n";
+            QStringLiteral("[Desktop Entry]\nType=Application\nName=Uninstall DeskPet\n"
+                           "Comment=Remove DeskPet from this user account\nExec=\"%1\"\n"
+                           "Terminal=false\nCategories=Utility;\n").arg(uninstaller_target);
         QFile uninstall_entry(QDir(applications).filePath("deskpet-uninstall.desktop"));
         if (!uninstall_entry.open(QIODevice::WriteOnly | QIODevice::Truncate) ||
             uninstall_entry.write(uninstall_contents.toUtf8()) < 0) {
