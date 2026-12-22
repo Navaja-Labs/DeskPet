@@ -2,32 +2,44 @@
 
 ## Estado
 
-Este documento describe la arquitectura inicial de la Fase 1. Las capas futuras se incorporarán cuando exista una implementación verificable que las necesite.
+La infraestructura inicial está implementada. La prioridad actual es preparar la configuración y la detección del sistema antes de desarrollar la interfaz gráfica, el instalador o la mascota.
 
 ## Principios
 
-- **Núcleo independiente:** la lógica central no debe depender de APIs del sistema operativo.
-- **Plataformas aisladas:** ventanas, memoria compartida y otras APIs nativas pertenecen a adaptadores específicos.
+- **Núcleo ligero:** el proceso residente no debe cargar componentes de configuración visual ni del instalador.
+- **Plataformas aisladas:** las APIs específicas de Linux y Windows se mantienen detrás de módulos dedicados.
 - **Dependencias explícitas:** cada módulo declara lo que necesita; se evita el acoplamiento global.
 - **Propiedad segura:** los recursos deben administrarse mediante RAII.
-- **Renderizado predecible:** las futuras rutas de renderizado evitarán trabajo y asignaciones innecesarias por fotograma.
+- **Fallos tolerantes:** la información del sistema es de mejor esfuerzo y debe disponer de valores de respaldo.
 
-## Capas previstas
+## Arquitectura prevista
 
-| Capa | Responsabilidad |
+| Componente | Responsabilidad |
 | --- | --- |
-| Core | Ciclo de vida y coordinación de la aplicación. |
-| Platform | Integración con Linux y, posteriormente, Windows. |
-| Renderer | Renderizado 2D por software (DPR). |
-| Assets | Lectura, validación y caché de recursos (DPC). |
-| Behavior | Estados, movimiento e interacción de las mascotas. |
+| `deskpet` | Proceso principal residente. |
+| `deskpet-settings` | Interfaz independiente para editar preferencias (fase futura). |
+| `deskpet-installer` | Instalación, actualización y desinstalación (fase futura). |
+| `deskpet_core` | Biblioteca compartida con lógica común. |
+| Config | Preferencias, valores predeterminados y persistencia INI. |
+| System | Detección de sistema operativo, sesión, arquitectura, RAM y GPU. |
+| Renderer | Renderizado 2D por software (DPR), fase futura. |
+| Assets | Lectura, validación y caché de recursos (DPC), fase futura. |
+| Behavior | Estados, movimiento e interacción de mascotas, fase futura. |
 
-Las capas Renderer, Assets y Behavior son objetivos de fases posteriores; no se crean implementaciones ficticias en esta fase.
+## Configuración actual
 
-## Estado actual
+Los valores iniciales incluyen inicio automático habilitado como preferencia, aceleración GPU deshabilitada, renderizado por software, 24 FPS, perfil de memoria bajo, calidad normal, aparición aleatoria habilitada y notificaciones deshabilitadas.
 
-- deskpet_core: biblioteca C++ independiente de plataforma.
-- deskpet: ejecutable mínimo para comprobar el arranque.
-- deskpet_tests: pruebas básicas ejecutadas mediante CTest.
+El idioma se detecta desde el entorno del sistema; si no se reconoce español o inglés, se utiliza español. La activación real del inicio automático corresponderá al instalador y requerirá consentimiento explícito.
 
-La ventana nativa y el backend gráfico todavía no están implementados.
+La configuración se almacena en `$XDG_CONFIG_HOME/deskpet/config.ini` o, si no existe una ruta XDG válida, en `~/.config/deskpet/config.ini`. En Windows se utiliza AppData.
+
+## Detección del sistema
+
+La detección Linux consulta variables de entorno, `/proc/meminfo` y entradas DRM de `/sys/class/drm`. En Windows se consultan APIs nativas para memoria y adaptadores DXGI. Detectar una GPU no significa que exista un backend de renderizado acelerado compatible.
+
+## Pruebas
+
+Las pruebas de configuración y detección se ejecutan mediante CTest. La detección del hardware es informativa y no altera el sistema.
+
+La ventana nativa, el menú de ajustes, el instalador y los backends gráficos todavía no están implementados.
