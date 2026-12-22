@@ -664,6 +664,21 @@ private:
         const QString autostart_dir = QDir::homePath() + "/.config/autostart";
         const QString desktop_file = QDir(applications).filePath("deskpet.desktop");
         const QString autostart_file = QDir(autostart_dir).filePath("deskpet.desktop");
+        const QString marker_backup_path =
+            QDir(destination).filePath("deskpet-installation.marker.backup");
+
+        // Never discard recovery backups left by an interrupted installation.
+        if (QFileInfo::exists(backup) || QFileInfo::exists(uninstaller_backup) ||
+            QFileInfo::exists(marker_backup_path)) {
+            writeInstallerLog("ERROR", "Recovery backup detected; refusing to overwrite it: " + destination);
+            QMessageBox::critical(this, t.install_failed,
+                language() == InstallerLanguage::English
+                    ? "A recovery backup from an earlier installation was found. "
+                      "No files were changed; inspect the .backup files before retrying."
+                    : "Se encontró una copia de recuperación de una instalación anterior. "
+                      "No se modificó ningún archivo; revisa los archivos .backup antes de continuar.");
+            return false;
+        }
 
         QProgressDialog progress(
             language() == InstallerLanguage::English ? "Preparing installation…" : "Preparando la instalación…",
@@ -694,9 +709,7 @@ private:
                 : "No se pudo crear el directorio de instalación.");
         }
         QFile::remove(staged);
-        QFile::remove(backup);
         QFile::remove(uninstaller_staged);
-        QFile::remove(uninstaller_backup);
 
         if (!step(2, language() == InstallerLanguage::English
                 ? "Copying runtime…" : "Copiando el ejecutable…")) return false;
@@ -773,7 +786,6 @@ private:
 
         // A marker lets the uninstaller distinguish a DeskPet installation
         // from an arbitrary folder that happens to contain a file named deskpet.
-        QFile::remove(marker_backup);
         if (had_marker && !QFile::rename(marker_path, marker_backup)) {
             rollback_runtime();
             return fail(language() == InstallerLanguage::English
