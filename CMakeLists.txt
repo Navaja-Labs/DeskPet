@@ -27,6 +27,7 @@ add_library(deskpet_core
     src/config/config_manager.cpp
     src/system/sys_info.cpp
     src/system/steam_game_monitor.cpp
+    src/system/memory_guard.cpp
 )
 add_library(DeskPet::Core ALIAS deskpet_core)
 target_include_directories(deskpet_core PUBLIC
@@ -70,5 +71,9 @@ if(DESKPET_BUILD_TESTS)
         add_executable(deskpet_steam_tests tests/core/steam_game_monitor_tests.cpp)
         target_link_libraries(deskpet_steam_tests PRIVATE DeskPet::Core deskpet_options)
         add_test(NAME deskpet.steam COMMAND deskpet_steam_tests)
+
+        add_executable(deskpet_memory_guard_tests tests/core/memory_guard_tests.cpp)
+        target_link_libraries(deskpet_memory_guard_tests PRIVATE DeskPet::Core deskpet_options)
+        add_test(NAME deskpet.memory_guard COMMAND deskpet_memory_guard_tests)
     endif()
 endif()
