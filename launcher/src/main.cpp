@@ -11,6 +11,9 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QProcess>
+#include <QPropertyAnimation>
+#include <QParallelAnimationGroup>
+#include <QEasingCurve>
 #include <QPushButton>
 #include <QStandardPaths>
 #include <QToolButton>
@@ -69,6 +72,7 @@ private:
     QPushButton* save_{};
     QFrame* drawer_{};
     QToolButton* extras_{};
+    QParallelAnimationGroup* drawer_animation_{};
     QString runtime_path_;
 
     QString tr_text(const char* en, const char* es) const {
@@ -165,7 +169,8 @@ private:
     void build_settings_drawer() {
         drawer_ = new QFrame;
         drawer_->setObjectName("drawer");
-        drawer_->setFixedWidth(0);
+        drawer_->setMinimumWidth(0);
+        drawer_->setMaximumWidth(0);
         auto* layout = new QVBoxLayout(drawer_);
         layout->setContentsMargins(20, 25, 20, 25);
         layout->setSpacing(16);
@@ -173,13 +178,8 @@ private:
         auto* top = new QHBoxLayout;
         auto* title = new QLabel(tr_text("SETTINGS", "CONFIGURACIÓN"));
         title->setObjectName("drawerTitle");
-        auto* close = new QToolButton;
-        close->setObjectName("closeDrawer");
-        close->setText("×");
-        close->setCursor(Qt::PointingHandCursor);
         top->addWidget(title);
         top->addStretch();
-        top->addWidget(close);
         layout->addLayout(top);
 
         auto* intro = new QLabel(tr_text("Customize how DeskPet behaves on your desktop.",
@@ -230,15 +230,35 @@ private:
         save_->setObjectName("primary");
         layout->addWidget(save_);
 
-        connect(close, &QToolButton::clicked, this, [this] { toggle_settings(false); });
     }
 
-    void toggle_settings(bool open = true) {
-        settings_open_ = open;
-        drawer_->setFixedWidth(open ? 320 : 0);
-        resize(open ? 940 : 620, height());
-        extras_->setText(open ? tr_text("☰  Close extras", "☰  Cerrar extras")
-                              : tr_text("☰  Extras", "☰  Extras"));
+    void toggle_settings() {
+        settings_open_ = !settings_open_;
+        if (drawer_animation_) {
+            drawer_animation_->stop();
+            drawer_animation_->deleteLater();
+        }
+
+        extras_->setText(settings_open_ ? tr_text("☰  Close extras", "☰  Cerrar extras")
+                                        : tr_text("☰  Extras", "☰  Extras"));
+
+        drawer_animation_ = new QParallelAnimationGroup(this);
+
+        auto* panel_animation = new QPropertyAnimation(drawer_, "maximumWidth");
+        panel_animation->setDuration(280);
+        panel_animation->setStartValue(drawer_->maximumWidth());
+        panel_animation->setEndValue(settings_open_ ? 320 : 0);
+        panel_animation->setEasingCurve(QEasingCurve::InOutCubic);
+
+        auto* window_animation = new QPropertyAnimation(this, "size");
+        window_animation->setDuration(280);
+        window_animation->setStartValue(size());
+        window_animation->setEndValue(QSize(settings_open_ ? 940 : 620, height()));
+        window_animation->setEasingCurve(QEasingCurve::InOutCubic);
+
+        drawer_animation_->addAnimation(panel_animation);
+        drawer_animation_->addAnimation(window_animation);
+        drawer_animation_->start();
     }
 
     void apply_style() {
@@ -260,9 +280,8 @@ private:
             QPushButton#primary:disabled { background: #43564f; color: #aab8b1; }
             QPushButton#secondary { background: #293244; color: #e7edf8; border: 1px solid #3a465d; }
             QPushButton#secondary:hover { background: #354158; }
-            QToolButton#extras, QToolButton#closeDrawer { background: #293244; color: #e7edf8; border: 1px solid #3a465d; border-radius: 8px; padding: 8px 12px; font-weight: 800; }
-            QToolButton#extras:hover, QToolButton#closeDrawer:hover { background: #354158; }
-            QToolButton#closeDrawer { font-size: 20px; padding: 1px 9px; }
+            QToolButton#extras { background: #293244; color: #e7edf8; border: 1px solid #3a465d; border-radius: 8px; padding: 8px 12px; font-weight: 800; }
+            QToolButton#extras:hover { background: #354158; }
             QComboBox { background: #222a39; border: 1px solid #3a465d; border-radius: 7px; padding: 8px 10px; min-width: 125px; color: #edf0f7; }
             QComboBox QAbstractItemView { background: #222a39; selection-background-color: #40516b; }
             QCheckBox { spacing: 9px; color: #dce2ec; }
