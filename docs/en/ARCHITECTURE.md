@@ -34,6 +34,10 @@ The system language is detected when possible. Unsupported or unavailable locale
 
 Configuration is stored in `$XDG_CONFIG_HOME/deskpet/config.ini`, or `~/.config/deskpet/config.ini` when no valid XDG path is set. Windows uses AppData.
 
+## Memory budget
+
+The main process has a design target of **up to 20 MB of RAM**. This is not a current measurement or guarantee; it will be validated with optimized builds and real measurements as the window, renderer, and assets are added. Stability and sound architecture take priority over micro-optimizations that make the code unnecessarily complex.
+
 ## System detection
 
 Linux detection reads environment variables, `/proc/meminfo`, and DRM entries under `/sys/class/drm`. Windows uses native APIs for memory and DXGI adapters. Detecting a GPU does not imply that an accelerated rendering backend is available.
