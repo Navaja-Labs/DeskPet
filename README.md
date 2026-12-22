@@ -10,7 +10,7 @@ The C++20/CMake project includes a shared core library, configuration persistenc
 
 The installer currently expects the `deskpet` runtime executable beside `deskpet-installer`. The runtime is still an early command-line foundation, not yet the desktop pet application. The installer does not require administrator permissions and does not modify system-wide locations.
 
-The settings interface, native desktop window, DPR software renderer, DPC asset cache, animation system, and pet behavior are not implemented yet. The process memory budget is **up to 20 MB as a design target**, not a measured result or guarantee.
+The native desktop window, DPR software renderer, DPC asset cache, animation system, and pet behavior are not implemented yet. The installer now exposes behavior, desktop integration, and performance preferences and persists them in the shared configuration file; runtime enforcement will be implemented with those subsystems. The process memory budget is **up to 20 MB as a design target**, not a measured result or guarantee.
 
 ## Build
 
