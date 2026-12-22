@@ -174,7 +174,14 @@ private:
     void add_section(QVBoxLayout* layout, const char* en, const char* es) {
         auto* label = new QLabel(tr_text(en, es));
         label->setObjectName("section");
+        label->setContentsMargins(0, 12, 0, 3);
         layout->addWidget(label);
+
+        auto* divider = new QFrame;
+        divider->setObjectName("sectionDivider");
+        divider->setFrameShape(QFrame::HLine);
+        divider->setFixedHeight(1);
+        layout->addWidget(divider);
     }
 
     QComboBox* add_combo(QVBoxLayout* layout, const QString& key, const char* en, const char* es,
@@ -182,6 +189,8 @@ private:
         auto* label = new QLabel(tr_text(en, es));
         label->setObjectName("settingLabel");
         auto* combo = new QComboBox;
+        combo->setObjectName("settingCombo");
+        combo->setCursor(Qt::PointingHandCursor);
         for (const auto& item : items) combo->addItem(item.first, item.second);
         const int index = combo->findData(selected);
         combo->setCurrentIndex(index >= 0 ? index : 0);
@@ -194,6 +203,8 @@ private:
     QCheckBox* add_check(QVBoxLayout* layout, const QString& key, const char* en, const char* es,
                          bool checked) {
         auto* check = new QCheckBox(tr_text(en, es));
+        check->setObjectName("settingCheck");
+        check->setCursor(Qt::PointingHandCursor);
         check->setChecked(checked);
         layout->addWidget(check);
         checks_.insert(key, check);
@@ -213,6 +224,12 @@ private:
         title->setObjectName("drawerTitle");
         panel_layout->addWidget(title);
 
+        auto* title_accent = new QFrame;
+        title_accent->setObjectName("titleAccent");
+        title_accent->setFixedHeight(3);
+        title_accent->setMaximumWidth(54);
+        panel_layout->addWidget(title_accent);
+
         auto* intro = new QLabel(tr_text("These are the same preferences selected in the installer. Changes are saved to the shared DeskPet configuration.",
                                          "Aquí aparecen las mismas preferencias del instalador. Los cambios se guardan en la configuración compartida de DeskPet."));
         intro->setObjectName("muted");
@@ -220,11 +237,13 @@ private:
         panel_layout->addWidget(intro);
 
         auto* scroll = new QScrollArea;
+        scroll->setObjectName("settingsScroll");
         scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);
         scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
         auto* content = new QWidget;
+        content->setObjectName("settingsContent");
         content->setMinimumWidth(0);
         content->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
         auto* layout = new QVBoxLayout(content);
@@ -370,33 +389,48 @@ private:
 
     void apply_style() {
         setStyleSheet(R"(
-            QWidget#launcher { background: #10131b; color: #edf0f7; font-family: "Noto Sans"; }
-            QLabel#brand { font-size: 29px; font-weight: 800; letter-spacing: 1px; color: #f4f6fb; }
-            QLabel#eyebrow, QLabel#section { color: #8f9bb2; font-size: 10px; font-weight: 800; letter-spacing: 2px; }
-            QLabel#badge { color: #9de4c2; background: #18382f; border: 1px solid #285c49; border-radius: 9px; padding: 7px 10px; font-size: 10px; font-weight: 800; }
-            QFrame#hero { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #26364d,stop:1 #202638); border: 1px solid #35445c; border-radius: 16px; }
-            QLabel#heroTitle { font-size: 21px; font-weight: 700; color: #ffffff; }
-            QFrame#card { background: #191e2a; border: 1px solid #2b3343; border-radius: 14px; }
-            QFrame#drawer { background: #171d29; border-left: 1px solid #303b50; }
-            QLabel#drawerTitle { color: #f1f4fa; font-size: 13px; font-weight: 900; letter-spacing: 2px; }
-            QLabel#status { font-size: 17px; font-weight: 700; color: #e9f4ef; padding-top: 4px; }
-            QLabel#muted { color: #9aa5b8; font-size: 11px; }
-            QLabel#settingLabel { color: #c7d0df; font-size: 11px; font-weight: 600; padding-top: 4px; }
-            QPushButton { min-height: 36px; padding: 0 16px; border-radius: 8px; font-weight: 700; }
-            QPushButton#primary { background: #8bd8b4; color: #10251d; border: none; }
-            QPushButton#primary:hover { background: #a4e8c8; }
-            QPushButton#primary:disabled { background: #43564f; color: #aab8b1; }
-            QPushButton#secondary { background: #293244; color: #e7edf8; border: 1px solid #3a465d; }
-            QPushButton#secondary:hover { background: #354158; }
-            QToolButton#extras { background: #293244; color: #e7edf8; border: 1px solid #3a465d; border-radius: 8px; padding: 8px 12px; font-weight: 800; }
-            QToolButton#extras:hover { background: #354158; }
-            QComboBox { background: #222a39; border: 1px solid #3a465d; border-radius: 7px; padding: 8px 10px; min-width: 125px; color: #edf0f7; }
-            QComboBox QAbstractItemView { background: #222a39; selection-background-color: #40516b; }
-            QCheckBox { spacing: 9px; color: #dce2ec; padding: 4px 0; }
-            QCheckBox::indicator { width: 16px; height: 16px; }
-            QScrollArea, QScrollArea QWidget { background: transparent; }
-            QScrollBar:vertical { background: #202838; width: 8px; margin: 2px; }
-            QScrollBar::handle:vertical { background: #52617b; min-height: 24px; border-radius: 4px; }
+            QWidget#launcher { background: #0d111a; color: #edf2fa; font-family: "Noto Sans"; }
+            QLabel#brand { font-size: 31px; font-weight: 900; letter-spacing: 1px; color: #f7f9ff; }
+            QLabel#eyebrow { color: #7f8da6; font-size: 9px; font-weight: 800; letter-spacing: 2.4px; }
+            QLabel#section { color: #8fa0ba; font-size: 9px; font-weight: 900; letter-spacing: 2px; }
+            QLabel#badge { color: #a5f0cc; background: #142d28; border: 1px solid #285747; border-radius: 10px; padding: 7px 11px; font-size: 9px; font-weight: 900; }
+            QFrame#hero { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #293e57,stop:0.55 #202d43,stop:1 #1b2538); border: 1px solid #3b526e; border-radius: 18px; }
+            QLabel#heroTitle { font-size: 22px; font-weight: 800; color: #ffffff; }
+            QFrame#card { background: #151c29; border: 1px solid #29364a; border-radius: 16px; }
+            QFrame#drawer { background: #121925; border-left: 1px solid #2a394e; }
+            QLabel#drawerTitle { color: #f4f7fd; font-size: 14px; font-weight: 900; letter-spacing: 2.2px; }
+            QFrame#titleAccent { background: #8bd8b4; border-radius: 2px; }
+            QFrame#sectionDivider { background: #29364a; border: none; }
+            QLabel#status { font-size: 18px; font-weight: 800; color: #b9f1d7; padding-top: 4px; }
+            QLabel#muted { color: #91a0b6; font-size: 11px; line-height: 1.35; }
+            QLabel#settingLabel { color: #cbd5e5; font-size: 11px; font-weight: 700; padding-top: 5px; }
+            QPushButton { min-height: 39px; padding: 0 17px; border-radius: 10px; font-weight: 800; }
+            QPushButton#primary { background: #8bd8b4; color: #10251d; border: 1px solid #a4e8c8; }
+            QPushButton#primary:hover { background: #a4e8c8; border-color: #c1f4dc; }
+            QPushButton#primary:pressed { background: #70c69e; }
+            QPushButton#primary:disabled { background: #354b44; color: #91a59c; border-color: #354b44; }
+            QPushButton#secondary { background: #202c40; color: #e7edf8; border: 1px solid #354761; }
+            QPushButton#secondary:hover { background: #2b3b54; border-color: #4b6382; }
+            QToolButton#extras { background: #202c40; color: #e7edf8; border: 1px solid #354761; border-radius: 10px; padding: 9px 13px; font-weight: 800; }
+            QToolButton#extras:hover { background: #2b3b54; border-color: #4b6382; }
+            QComboBox#settingCombo { background: #1a2535; border: 1px solid #34445c; border-radius: 9px; padding: 9px 11px; min-height: 20px; color: #edf2fa; selection-background-color: #405a78; }
+            QComboBox#settingCombo:hover { border-color: #6684a8; background: #202d40; }
+            QComboBox#settingCombo:focus { border: 1px solid #8bd8b4; }
+            QComboBox#settingCombo:disabled { color: #657187; background: #151d29; border-color: #263246; }
+            QComboBox#settingCombo::drop-down { border: none; width: 27px; }
+            QComboBox#settingCombo QAbstractItemView { background: #1a2535; color: #edf2fa; border: 1px solid #34445c; selection-background-color: #344d68; padding: 4px; outline: none; }
+            QCheckBox#settingCheck { spacing: 10px; color: #dce5f2; padding: 6px 2px; font-size: 11px; }
+            QCheckBox#settingCheck:hover { color: #ffffff; }
+            QCheckBox#settingCheck::indicator { width: 17px; height: 17px; border-radius: 5px; background: #1a2535; border: 1px solid #465873; }
+            QCheckBox#settingCheck::indicator:hover { border-color: #8bd8b4; }
+            QCheckBox#settingCheck::indicator:checked { background: #8bd8b4; border: 1px solid #a4e8c8; }
+            QScrollArea#settingsScroll { background: transparent; border: none; }
+            QWidget#settingsContent { background: transparent; }
+            QScrollBar:vertical { background: #182233; width: 7px; margin: 3px 1px 3px 3px; border-radius: 3px; }
+            QScrollBar::handle:vertical { background: #455a75; min-height: 28px; border-radius: 3px; }
+            QScrollBar::handle:vertical:hover { background: #6a86a7; }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+            QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
         )");
     }
 
