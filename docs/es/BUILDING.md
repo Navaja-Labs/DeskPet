@@ -4,43 +4,49 @@
 
 - CMake 3.20 o posterior.
 - Compilador compatible con C++20 (GCC o Clang).
-- Ninja (recomendado).
+- Ninja.
+- Qt 6 Widgets 6.2 o posterior para el instalador.
 
-En CachyOS/Arch, las herramientas habituales están disponibles en los repositorios oficiales.
+En CachyOS/Arch:
+
+```bash
+sudo pacman -S --needed git cmake ninja base-devel qt6-base
+```
 
 ## Compilación Debug
 
 Desde la raíz del repositorio:
 
-\`\`\`bash
+```bash
 cmake --preset linux-debug
 cmake --build --preset linux-debug
 ctest --preset linux-debug
-\`\`\`
+```
 
-## Compilación Release
+## Ejecutables
 
-\`\`\`bash
-cmake --preset linux-release
-cmake --build --preset linux-release
-\`\`\`
+Diagnóstico del sistema:
 
-## Diagnóstico del sistema
-
-Después de compilar, puedes consultar la detección de hardware y la configuración activa:
-
-\`\`\`bash
+```bash
 ./build/debug/deskpet --diagnostics
-\`\`\`
+```
 
-También están disponibles \`--help\` y \`--version\`.
+Abrir el instalador:
+
+```bash
+./build/debug/deskpet-installer
+```
+
+El instalador es independiente y debe estar en el mismo directorio que el ejecutable `deskpet`. Su primera pantalla permite elegir Español o English; detecta el idioma del sistema como selección inicial. La instalación actual es por usuario, dentro de `~/.local/share/DeskPet`, crea una entrada del menú de aplicaciones y permite activar el inicio automático.
+
+**Estado:** el instalador copia el ejecutable de runtime existente. El runtime actual todavía es una base de línea de comandos, no la mascota de escritorio final. Windows y el desinstalador dedicado se implementarán en etapas posteriores.
+
+También están disponibles `--help` y `--version`.
 
 ## Sin presets
 
-\`\`\`bash
+```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 ctest --test-dir build --output-on-failure
-\`\`\`
-
-No se necesitan bibliotecas gráficas externas para compilar esta infraestructura inicial.
+```
