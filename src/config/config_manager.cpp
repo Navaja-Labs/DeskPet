@@ -42,6 +42,8 @@ namespace {
     return 24;
 }
 
+[[nodiscard]] MemoryProfile parse_gpu_mode(const std::string& value) { if (value == "efficient") return GpuMode::Efficient; if (value == "balanced") return GpuMode::Balanced; if (value == "performance") return GpuMode::Performance; if (value == "disabled") return GpuMode::Disabled; return GpuMode::Automatic; }
+
 [[nodiscard]] MemoryProfile parse_memory(const std::string& value) {
     if (value == "balanced") return MemoryProfile::Balanced;
     if (value == "high") return MemoryProfile::High;
@@ -92,6 +94,7 @@ Settings ConfigManager::load() const {
     std::ifstream input(file_path_);
     if (!input) return settings;
 
+    bool gpu_mode_found = false;
     std::string line;
     while (std::getline(input, line)) {
         line = trim(std::move(line));
@@ -105,6 +108,7 @@ Settings ConfigManager::load() const {
 
         if (key == "autostart") settings.autostart = parse_bool(value, settings.autostart);
         else if (key == "gpu_acceleration") settings.gpu_acceleration = parse_bool(value, settings.gpu_acceleration);
+        else if (key == "gpu_mode") { settings.gpu_mode = parse_gpu_mode(value); gpu_mode_found = true; }
         else if (key == "renderer") settings.renderer = value == "gpu" ? Renderer::Gpu : Renderer::Software;
         else if (key == "fps") settings.fps = parse_fps(value);
         else if (key == "memory_profile") settings.memory_profile = parse_memory(value);
@@ -128,8 +132,9 @@ Settings ConfigManager::load() const {
         else if (key == "power_saver") settings.power_saver = parse_bool(value, settings.power_saver);
     }
 
-    // GPU rendering is never selected unless acceleration was explicitly enabled.
-    if (!settings.gpu_acceleration) settings.renderer = Renderer::Software;
+    if (!gpu_mode_found) settings.gpu_mode = settings.gpu_acceleration ? GpuMode::Balanced : GpuMode::Disabled;
+    settings.gpu_acceleration = settings.gpu_mode != GpuMode::Disabled;
+    settings.renderer = settings.gpu_acceleration ? Renderer::Gpu : Renderer::Software;
     return settings;
 }
 
@@ -155,7 +160,9 @@ bool ConfigManager::save(const Settings& settings, std::string* error) const {
 
         output << "# DeskPet configuration; generated automatically.\n"
                << "autostart=" << (settings.autostart ? "true" : "false") << '\n'
-               << "gpu_acceleration=" << (settings.gpu_acceleration ? "true" : "false") << '\n'
+               << "gpu_acceleration=" << (settings.gpu_mode != GpuMode::Disabled ? "true" : "false") << '\n'
+               << "gpu_mode=" << to_string(settings.gpu_mode) << '\n'
+               << "gpu_memory_limit_mib=30\n"
                << "renderer=" << to_string(settings.gpu_acceleration ? settings.renderer : Renderer::Software) << '\n'
                << "fps=" << parse_fps(std::to_string(settings.fps)) << '\n'
                << "memory_profile=" << to_string(settings.memory_profile) << '\n'
