@@ -9,6 +9,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
+
 add_library(deskpet_options INTERFACE)
 if(DESKPET_ENABLE_STRICT_WARNINGS)
     if(MSVC)
@@ -40,11 +42,21 @@ if(WIN32)
     target_link_libraries(deskpet_core PRIVATE dxgi)
 endif()
 
-add_executable(deskpet src/main.cpp)
-target_link_libraries(deskpet PRIVATE DeskPet::Core deskpet_options)
+# Keep the diagnostic CLI available while the desktop runtime takes the
+# executable name consumed by the launcher and installer.
+add_executable(deskpet-cli src/main.cpp)
+target_link_libraries(deskpet-cli PRIVATE DeskPet::Core deskpet_options)
+
+add_executable(deskpet
+    runtime/src/main.cpp
+    runtime/src/pet_window.cpp
+)
+target_link_libraries(deskpet PRIVATE
+    Qt6::Widgets DeskPet::Core deskpet_options
+)
 
 if(DESKPET_BUILD_INSTALLER)
-    find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Network)
+    find_package(Qt6 6.2 REQUIRED COMPONENTS Network)
     add_executable(deskpet-installer installer/src/main.cpp)
     target_link_libraries(deskpet-installer PRIVATE Qt6::Widgets Qt6::Network DeskPet::Core deskpet_options)
 
