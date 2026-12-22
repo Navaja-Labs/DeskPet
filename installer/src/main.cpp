@@ -521,8 +521,9 @@ private:
     bool install() {
         const Text t = strings(language());
         const QString source = QDir(QCoreApplication::applicationDirPath()).filePath("deskpet");
+        const QString uninstaller_source = QDir(QCoreApplication::applicationDirPath()).filePath("deskpet-uninstaller");
         const QFileInfo source_info(source);
-        if (!source_info.isFile() || !source_info.isReadable()) {
+        if (!source_info.isFile() || !source_info.isReadable() || !QFileInfo(uninstaller_source).isFile()) {
             QMessageBox::critical(this, t.title, t.missing_runtime);
             return false;
         }
@@ -564,6 +565,9 @@ private:
         const QString target = QDir(destination).filePath("deskpet");
         const QString staged = target + ".new";
         const QString backup = target + ".backup";
+        const QString uninstaller_target = QDir(destination).filePath("deskpet-uninstaller");
+        const QString uninstaller_staged = uninstaller_target + ".new";
+        const QString uninstaller_backup = uninstaller_target + ".backup";
         const QString applications = QDir::homePath() + "/.local/share/applications";
         const QString autostart_dir = QDir::homePath() + "/.config/autostart";
         const QString desktop_file = QDir(applications).filePath("deskpet.desktop");
@@ -598,6 +602,8 @@ private:
         }
         QFile::remove(staged);
         QFile::remove(backup);
+        QFile::remove(uninstaller_staged);
+        QFile::remove(uninstaller_backup);
 
         if (!step(2, language() == InstallerLanguage::English
                 ? "Copying runtime…" : "Copiando el ejecutable…")) return false;
@@ -607,8 +613,17 @@ private:
                 ? "Could not stage the runtime executable."
                 : "No se pudo preparar el ejecutable.");
         }
+        if (!QFile::copy(uninstaller_source, uninstaller_staged) ||
+            !QFile::setPermissions(uninstaller_staged, QFileInfo(uninstaller_source).permissions())) {
+            QFile::remove(staged);
+            QFile::remove(uninstaller_staged);
+            return fail(language() == InstallerLanguage::English
+                ? "Could not prepare the uninstaller component."
+                : "No se pudo preparar el componente desinstalador.");
+        }
         if (!QFile::setPermissions(staged, source_info.permissions())) {
             QFile::remove(staged);
+            QFile::remove(uninstaller_staged);
             return fail(language() == InstallerLanguage::English
                 ? "Could not set runtime permissions."
                 : "No se pudieron establecer los permisos del ejecutable.");
@@ -617,23 +632,45 @@ private:
         // Keep the previous runtime until the staged copy is ready. On any later
         // failure, restore it instead of leaving a half-updated installation.
         const bool had_previous = QFileInfo::exists(target);
+        const bool had_uninstaller = QFileInfo::exists(uninstaller_target);
         if (had_previous && !QFile::rename(target, backup)) {
             QFile::remove(staged);
+            QFile::remove(uninstaller_staged);
             return fail(language() == InstallerLanguage::English
                 ? "Could not back up the existing installation."
                 : "No se pudo respaldar la instalación existente.");
         }
-        if (!QFile::rename(staged, target)) {
+        if (had_uninstaller && !QFile::rename(uninstaller_target, uninstaller_backup)) {
             if (had_previous) QFile::rename(backup, target);
             QFile::remove(staged);
+            QFile::remove(uninstaller_staged);
+            return fail(language() == InstallerLanguage::English
+                ? "Could not back up the previous uninstaller."
+                : "No se pudo respaldar el desinstalador anterior.");
+        }
+        if (!QFile::rename(staged, target)) {
+            if (had_previous) QFile::rename(backup, target);
+            if (had_uninstaller) QFile::rename(uninstaller_backup, uninstaller_target);
+            QFile::remove(staged);
+            QFile::remove(uninstaller_staged);
             return fail(language() == InstallerLanguage::English
                 ? "Could not activate the new runtime."
                 : "No se pudo activar el nuevo ejecutable.");
         }
 
-        auto rollback_runtime = [&] {
+        if (!QFile::rename(uninstaller_staged, uninstaller_target)) {
             QFile::remove(target);
             if (had_previous) QFile::rename(backup, target);
+            if (had_uninstaller) QFile::rename(uninstaller_backup, uninstaller_target);
+            return fail(language() == InstallerLanguage::English
+                ? "Could not activate the uninstaller."
+                : "No se pudo activar el desinstalador.");
+        }
+        auto rollback_runtime = [&] {
+            QFile::remove(target);
+            QFile::remove(uninstaller_target);
+            if (had_previous) QFile::rename(backup, target);
+            if (had_uninstaller) QFile::rename(uninstaller_backup, uninstaller_target);
         };
 
         if (!step(3, language() == InstallerLanguage::English
@@ -708,6 +745,7 @@ private:
             return false;
         }
         QFile::remove(backup);
+        QFile::remove(uninstaller_backup);
         progress.close();
         QMessageBox::information(this, t.title, t.installed);
         return true;
@@ -750,6 +788,7 @@ private:
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
     QApplication::setApplicationName("DeskPet Installer");
+    QCoreApplication::setApplicationVersion("0.1.0");
     Installer installer;
     return installer.exec() == QDialog::Accepted ? 0 : 1;
 }
