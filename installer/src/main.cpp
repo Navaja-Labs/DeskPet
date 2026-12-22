@@ -14,6 +14,8 @@
 #include <QLocale>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QWidget>
 #include <QVBoxLayout>
 #include <QWizard>
 #include <QWizardPage>
@@ -101,7 +103,18 @@ public:
 
         welcome_page_ = makePage(welcome_label_);
         destination_page_ = makePage(destination_label_);
-        options_page_ = makePage(options_label_);
+        options_page_ = new QWizardPage;
+        auto* options_outer = new QVBoxLayout(options_page_);
+        options_label_ = new QLabel;
+        options_label_->setWordWrap(true);
+        options_outer->addWidget(options_label_);
+        auto* options_scroll = new QScrollArea;
+        options_scroll->setWidgetResizable(true);
+        options_content_ = new QWidget;
+        options_content_->setLayout(new QVBoxLayout);
+        options_scroll->setWidget(options_content_);
+        options_outer->addWidget(options_scroll);
+        addPage(options_page_);
         summary_page_ = makePage(summary_label_);
 
         auto* destination_layout = qobject_cast<QVBoxLayout*>(destination_page_->layout());
@@ -118,7 +131,7 @@ public:
         });
         connect(path_edit_, &QLineEdit::textChanged, this, [this] { updateSummary(); });
 
-        auto* options_layout = qobject_cast<QVBoxLayout*>(options_page_->layout());
+        auto* options_layout = qobject_cast<QVBoxLayout*>(options_content_->layout());
         autostart_check_ = new QCheckBox;
         gpu_check_ = new QCheckBox;
         renderer_combo_ = new QComboBox;
@@ -496,6 +509,7 @@ private:
     QLabel* memory_label_{};
     QLabel* animation_label_{};
     QLineEdit* path_edit_{};
+    QWidget* options_content_{};
     QPushButton* browse_button_{};
     QCheckBox* autostart_check_{};
     QCheckBox* gpu_check_{};
