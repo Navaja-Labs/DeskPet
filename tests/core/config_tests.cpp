@@ -8,7 +8,7 @@
 namespace {
 
 [[nodiscard]] bool check(bool condition, const char* message) {
-    if (!condition) std::cerr << "FAIL: " << message << '\\n';
+    if (!condition) std::cerr << "FAIL: " << message << '\n';
     return condition;
 }
 
@@ -52,10 +52,10 @@ int main() {
 
     {
         std::ofstream malformed{manager.file_path(), std::ios::trunc};
-        malformed << "fps=999\\n"
-                  << "gpu_acceleration=false\\n"
-                  << "renderer=gpu\\n"
-                  << "notifications=not-a-bool\\n";
+        malformed << "fps=999\n"
+                  << "gpu_acceleration=false\n"
+                  << "renderer=gpu\n"
+                  << "notifications=not-a-bool\n";
     }
     const auto sanitized = manager.load();
     passed &= check(sanitized.fps == 24, "unsupported FPS falls back to 24");
