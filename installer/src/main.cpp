@@ -92,7 +92,7 @@ struct Text final {
     QString destination, browse, options, autostart, gpu, renderer, software, gpu_renderer;
     QString fps, memory, low, balanced, high, animation, normal, random_appearance;
     QString notifications, summary, install, missing_runtime, install_failed, installed;
-    QString desktop_name, desktop_comment, invalid_destination, config_failed;
+    QString desktop_name, desktop_comment, invalid_destination, config_failed, gpu_efficiency_note;
 };
 
 Text strings(InstallerLanguage language) {
@@ -110,7 +110,8 @@ Text strings(InstallerLanguage language) {
             "The DeskPet runtime (deskpet) was not found next to this installer.",
             "Installation failed", "DeskPet was installed successfully.",
             "DeskPet", "A lightweight desktop companion",
-            "Choose a valid installation folder.", "Could not save DeskPet settings."
+            "Choose a valid installation folder.", "Could not save DeskPet settings.",
+            "Efficiency mode: GPU rendering will use a 24 FPS cap, reduced animation detail and no background animation when the runtime supports these settings. Preferences are saved now; runtime enforcement is part of a later development phase."
         };
     }
     return {
@@ -126,7 +127,8 @@ Text strings(InstallerLanguage language) {
         "No se encontró el ejecutable deskpet junto al instalador.",
         "Error de instalación", "DeskPet se instaló correctamente.",
         "DeskPet", "Una mascota ligera para tu escritorio",
-        "Selecciona una carpeta de instalación válida.", "No se pudo guardar la configuración de DeskPet."
+        "Selecciona una carpeta de instalación válida.", "No se pudo guardar la configuración de DeskPet.",
+        "Modo eficiente: el renderizado GPU utilizará un límite de 24 FPS, menos detalle de animación y ninguna animación en segundo plano cuando el motor lo admita. Las preferencias se guardan ahora; su aplicación real llegará en una fase posterior."
     };
 }
 
@@ -356,6 +358,10 @@ public:
         options_layout->addWidget(gpu_check_);
         options_layout->addWidget(renderer_label_);
         options_layout->addWidget(renderer_combo_);
+        gpu_efficiency_note_ = new QLabel;
+        gpu_efficiency_note_->setWordWrap(true);
+        gpu_efficiency_note_->setStyleSheet("QLabel { color: #aebbd2; font-size: 9pt; padding: 2px 6px 8px 6px; }");
+        options_layout->addWidget(gpu_efficiency_note_);
         options_layout->addWidget(fps_label_);
         options_layout->addWidget(fps_combo_);
         options_layout->addWidget(memory_label_);
@@ -526,6 +532,7 @@ private:
         autostart_check_->setText(t.autostart);
         gpu_check_->setText(t.gpu);
         renderer_label_->setText(t.renderer);
+        gpu_efficiency_note_->setText(t.gpu_efficiency_note);
         renderer_combo_->setItemText(0, t.software);
         renderer_combo_->setItemText(1, t.gpu_renderer);
         fps_label_->setText(t.fps);
@@ -945,6 +952,7 @@ private:
     QLabel* options_label_{};
     QLabel* summary_label_{};
     QLabel* renderer_label_{};
+    QLabel* gpu_efficiency_note_{};
     QLabel* fps_label_{};
     QLabel* memory_label_{};
     QLabel* animation_label_{};
