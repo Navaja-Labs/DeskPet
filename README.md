@@ -66,3 +66,19 @@ Linux is the first installer target. Windows installer support will be added lat
 ## License
 
 The project license has not been selected yet.
+
+## Native desktop runtime (Phase 1)
+
+The Linux-first native runtime is now being introduced as the `deskpet` executable. It uses Qt 6 Widgets to create a transparent, frameless desktop surface, runs its paint loop at the FPS configured in the shared DeskPet settings, and monitors system memory through the existing Memory Guard. A lightweight vector test companion is included to validate the window and rendering loop; it is not the final fox artwork or animation system.
+
+The previous diagnostic command-line application remains available as `deskpet-cli` (`--diagnostics`, `--steam-status`, `--version`). The launcher continues to start `deskpet`, which now opens the native runtime.
+
+Build on Linux with Qt 6 Widgets installed:
+
+```bash
+cmake --preset linux-debug
+cmake --build --preset linux-debug
+./build/debug/deskpet
+```
+
+This first runtime milestone uses Qt's software painting path. GPU rendering, asset loading, production pet animation, movement, and multi-pet interactions are later milestones. The configured 30 MiB GPU ceiling is not treated as an allocation target; this initial renderer does not allocate GPU textures.
