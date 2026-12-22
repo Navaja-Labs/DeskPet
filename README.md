@@ -6,7 +6,7 @@ A lightweight, native desktop companion focused on low resource usage and a clea
 
 **Current phase: Configuration and system-detection foundation.**
 
-The C++20/CMake project now includes a shared core library, a configuration model and INI persistence, best-effort system information detection, and CTest coverage for these modules.
+The C++20/CMake project now includes a shared core library, a configuration model and INI persistence, best-effort system information detection, a command-line diagnostics mode, and CTest coverage for the core modules.
 
 The settings interface, installer, native desktop window, DPR software renderer, DPC asset cache, animation system, and pet behavior are not implemented yet. The process memory budget is **up to 20 MB as a design target**, not a measured result or guarantee. Actual usage will be measured as components are implemented.
 
@@ -14,11 +14,19 @@ The settings interface, installer, native desktop window, DPR software renderer,
 
 Requirements: CMake 3.20+, a C++20 compiler, and Ninja (recommended).
 
-```bash
+\`\`\`bash
 cmake --preset linux-debug
 cmake --build --preset linux-debug
 ctest --preset linux-debug
-```
+\`\`\`
+
+Run the diagnostic report with:
+
+\`\`\`bash
+./build/linux-debug/deskpet --diagnostics
+\`\`\`
+
+The executable also supports \`--help\` and \`--version\`.
 
 See [build instructions in English](docs/en/BUILDING.md) and [instrucciones en español](docs/es/BUILDING.md).
 
