@@ -70,7 +70,7 @@ namespace {
 
 } // namespace
 
-SystemInfo SysInfo::detect() noexcept {
+SystemInfo SysInfo::detect() {
     SystemInfo info{};
     info.architecture = architecture_name();
 
