@@ -206,10 +206,10 @@ private:
 
     void refresh_runtime_availability(bool english) {
         const QString sibling = QDir(QCoreApplication::applicationDirPath()).filePath("deskpet");
-        if (QFileInfo::isExecutable(sibling)) runtime_path_ = sibling;
+        if (QFileInfo(sibling).isExecutable()) runtime_path_ = sibling;
         if (runtime_path_.isEmpty()) {
             const QString installed = QDir::home().filePath(".local/bin/deskpet");
-            if (QFileInfo::isExecutable(installed)) runtime_path_ = installed;
+            if (QFileInfo(installed).isExecutable()) runtime_path_ = installed;
         }
         if (runtime_path_.isEmpty()) runtime_path_ = QStandardPaths::findExecutable("deskpet");
         if (runtime_path_.isEmpty()) {
@@ -241,12 +241,8 @@ private:
     void start_runtime(bool english) {
         if (runtime_path_.isEmpty() || process_.state() != QProcess::NotRunning) return;
         process_.setProgram(runtime_path_);
-        process_.setArguments({});
+        process_.setArguments(QStringList{});
         process_.start();
-        if (!process_.waitForStarted(2500)) {
-            status_->setText(english ? "Could not start DeskPet" : "No se pudo iniciar DeskPet");
-            runtime_hint_->setText(process_.errorString());
-        }
     }
 
     void save_settings(bool english) {
