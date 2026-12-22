@@ -379,6 +379,7 @@ public:
         options_layout->addWidget(notifications_check_);
 
         connect(gpu_check_, &QCheckBox::toggled, renderer_combo_, &QComboBox::setEnabled);
+        connect(gpu_check_, &QCheckBox::toggled, gpu_mode_combo_, &QComboBox::setEnabled);
         connect(language_combo_, &QComboBox::currentIndexChanged, this, [this] { retranslate(); });
         connect(gpu_check_, &QCheckBox::toggled, this, [this] { updateSummary(); });
         connect(renderer_combo_, &QComboBox::currentIndexChanged, this, [this] { updateSummary(); });
@@ -392,7 +393,7 @@ public:
 
         autostart_check_->setChecked(true);
         gpu_check_->setChecked(true);
-        renderer_combo_->setCurrentIndex(renderer_combo_->findData(static_cast<int>(Renderer::Software)));
+        renderer_combo_->setCurrentIndex(renderer_combo_->findData(static_cast<int>(Renderer::Gpu)));
         random_check_->setChecked(true);
         notifications_check_->setChecked(false);
         retranslate();
@@ -425,7 +426,7 @@ private:
         settings.autostart = autostart_check_->isChecked();
         settings.gpu_mode = gpu_check_->isChecked() ? static_cast<GpuMode>(gpu_mode_combo_->currentData().toInt()) : GpuMode::Disabled;
         settings.gpu_acceleration = settings.gpu_mode != GpuMode::Disabled;
-        settings.renderer = settings.gpu_acceleration ? Renderer::Gpu : Renderer::Software;
+        settings.renderer = settings.gpu_acceleration ? static_cast<Renderer>(renderer_combo_->currentData().toInt()) : Renderer::Software;
         settings.fps = fps_combo_->currentData().toInt();
         settings.memory_profile = static_cast<MemoryProfile>(memory_combo_->currentData().toInt());
         settings.animation_quality = static_cast<AnimationQuality>(animation_combo_->currentData().toInt());
