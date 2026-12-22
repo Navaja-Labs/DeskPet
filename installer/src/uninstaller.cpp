@@ -70,9 +70,10 @@ int main(int argc, char* argv[]) {
     progress.setLabelText("Procesando configuración…");
     progress.setValue(3);
     if (!keep_config->isChecked()) {
-        const QString config_home = qEnvironmentVariable("XDG_CONFIG_HOME").isEmpty()
-            ? QDir::homePath() + "/.config"
-            : qEnvironmentVariable("XDG_CONFIG_HOME");
+        QString config_home = qEnvironmentVariable("XDG_CONFIG_HOME");
+        if (config_home.isEmpty() || !QDir::isAbsolutePath(config_home)) {
+            config_home = QDir::homePath() + "/.config";
+        }
         QDir(config_home + "/deskpet").removeRecursively();
     }
 
