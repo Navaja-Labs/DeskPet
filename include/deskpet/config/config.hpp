@@ -2,6 +2,7 @@
 #include <string>
 namespace deskpet::config {
 enum class Renderer { Software, Gpu };
+enum class GpuMode { Automatic, Efficient, Balanced, Performance, Disabled };
 enum class MemoryProfile { Low, Balanced, High };
 enum class AnimationQuality { Low, Normal, High };
 enum class Language { Spanish, English };
@@ -11,7 +12,7 @@ enum class IdleBehavior { Rest, Explore, Sleep };
 enum class ScreenEdge { Any, Left, Right, Top, Bottom };
 enum class CpuProfile { Reduced, Normal };
 struct Settings final {
- bool autostart{true}; bool gpu_acceleration{false}; Renderer renderer{Renderer::Software}; int fps{24};
+ bool autostart{true}; bool gpu_acceleration{true}; Renderer renderer{Renderer::Gpu}; GpuMode gpu_mode{GpuMode::Automatic}; int fps{24};
  MemoryProfile memory_profile{MemoryProfile::Low}; AnimationQuality animation_quality{AnimationQuality::Normal};
  bool random_appearance{true}; bool notifications{false}; Language language{Language::Spanish};
  AppearanceFrequency appearance_frequency{AppearanceFrequency::Normal}; MovementStyle movement_style{MovementStyle::Normal};
@@ -21,6 +22,7 @@ struct Settings final {
  [[nodiscard]] static Settings defaults() noexcept;
 };
 [[nodiscard]] std::string to_string(Renderer);
+[[nodiscard]] std::string to_string(GpuMode);
 [[nodiscard]] std::string to_string(MemoryProfile);
 [[nodiscard]] std::string to_string(AnimationQuality);
 [[nodiscard]] std::string to_string(Language);
