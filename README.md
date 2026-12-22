@@ -8,7 +8,7 @@ A lightweight, native desktop companion focused on low resource usage and a clea
 
 The C++20/CMake project now includes a shared core library, a configuration model and INI persistence, best-effort system information detection, and CTest coverage for these modules.
 
-The settings interface, installer, native desktop window, DPR software renderer, DPC asset cache, animation system, and pet behavior are not implemented yet. The 8–12 MB memory target is an optimization goal that must be measured; it is not a current measured result.
+The settings interface, installer, native desktop window, DPR software renderer, DPC asset cache, animation system, and pet behavior are not implemented yet. The process memory budget is **up to 20 MB as a design target**, not a measured result or guarantee. Actual usage will be measured as components are implemented.
 
 ## Build
 
