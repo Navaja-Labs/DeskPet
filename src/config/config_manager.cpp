@@ -134,7 +134,7 @@ Settings ConfigManager::load() const {
 
     if (!gpu_mode_found) settings.gpu_mode = settings.gpu_acceleration ? GpuMode::Balanced : GpuMode::Disabled;
     settings.gpu_acceleration = settings.gpu_mode != GpuMode::Disabled;
-    settings.renderer = settings.gpu_acceleration ? Renderer::Gpu : Renderer::Software;
+    if (!settings.gpu_acceleration) settings.renderer = Renderer::Software;
     return settings;
 }
 
