@@ -83,7 +83,8 @@ int main(int argc, char* argv[]) {
     const QString runtime_path = QDir(clean_path).filePath("deskpet");
 
     if (clean_path.isEmpty() || clean_path == "/" || clean_path == home ||
-        !QFileInfo(marker_path).isFile() || QFileInfo(marker_path).isSymLink() ||\n        !QFileInfo(runtime_path).isFile() || QFileInfo(runtime_path).isSymLink()) {
+        !QFileInfo(marker_path).isFile() || QFileInfo(marker_path).isSymLink() ||
+        !QFileInfo(runtime_path).isFile() || QFileInfo(runtime_path).isSymLink()) {
         QMessageBox::critical(nullptr, "Desinstalador de DeskPet",
             "La carpeta no contiene una instalación verificada de DeskPet. "
             "No se ha eliminado ningún archivo.");
