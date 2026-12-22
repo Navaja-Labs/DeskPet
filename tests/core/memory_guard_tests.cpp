@@ -6,7 +6,7 @@
 
 namespace {
 bool check(bool condition, const char* message) {
-    if (!condition) std::cerr << "FAIL: " << message << '\\n';
+    if (!condition) std::cerr << "FAIL: " << message << '\n';
     return condition;
 }
 }
