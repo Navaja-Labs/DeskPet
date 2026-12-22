@@ -128,7 +128,8 @@ SystemInfo SysInfo::detect() {
     if (!env("WAYLAND_DISPLAY").empty()) info.session_protocol = SessionProtocol::Wayland;
     else if (!env("DISPLAY").empty()) info.session_protocol = SessionProtocol::X11;
 
-    info.gpu_devices = detect_drm_devices(info.gpu_detected);\n    info.dedicated_vram_bytes = read_dedicated_vram();
+    info.gpu_devices = detect_drm_devices(info.gpu_detected);
+    info.dedicated_vram_bytes = read_dedicated_vram();
 #else
     info.operating_system = OperatingSystem::Unknown;
 #endif
