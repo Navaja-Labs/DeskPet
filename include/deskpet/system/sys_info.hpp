@@ -20,7 +20,7 @@ struct SystemInfo final {
 
 class SysInfo final {
 public:
-    [[nodiscard]] static SystemInfo detect() noexcept;
+    [[nodiscard]] static SystemInfo detect();
 };
 
 [[nodiscard]] std::string to_string(OperatingSystem value);
