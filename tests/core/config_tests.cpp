@@ -1,7 +1,7 @@
 #include "deskpet/config/config_manager.hpp"
 
 #include <filesystem>
-#include <iostream>
+#include <iostream>\n#include <fstream>
 #include <string>
 
 namespace {
@@ -38,6 +38,13 @@ int main() {
     passed &= check(loaded.fps == 60, "FPS round trip");
     passed &= check(loaded.notifications, "boolean round trip");
     passed &= check(loaded.language == deskpet::config::Language::English, "language round trip");
+
+    {
+        std::ofstream malformed{directory / "config.ini", std::ios::trunc};
+        malformed << "fps=999\\n";
+    }
+    const auto sanitized = manager.load();
+    passed &= check(sanitized.fps == 24, "unsupported FPS falls back to 24");
 
     std::filesystem::remove_all(directory, ec);
     return passed ? 0 : 1;
