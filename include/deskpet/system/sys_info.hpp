@@ -14,6 +14,7 @@ struct SystemInfo final {
     std::string architecture{"unknown"};
     std::string desktop_environment{"unknown"};
     std::uint64_t total_memory_bytes{0};
+    std::uint64_t dedicated_vram_bytes{0};
     bool gpu_detected{false};
     std::string gpu_devices{"No se detectó información de GPU"};
 };
