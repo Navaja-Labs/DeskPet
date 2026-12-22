@@ -26,6 +26,7 @@ add_library(deskpet_core
     src/config/config.cpp
     src/config/config_manager.cpp
     src/system/sys_info.cpp
+    src/system/steam_game_monitor.cpp
 )
 add_library(DeskPet::Core ALIAS deskpet_core)
 target_include_directories(deskpet_core PUBLIC
@@ -65,5 +66,9 @@ if(DESKPET_BUILD_TESTS)
         add_executable(deskpet_sys_info_tests tests/core/sys_info_tests.cpp)
         target_link_libraries(deskpet_sys_info_tests PRIVATE DeskPet::Core deskpet_options)
         add_test(NAME deskpet.sys_info COMMAND deskpet_sys_info_tests)
+
+        add_executable(deskpet_steam_tests tests/core/steam_game_monitor_tests.cpp)
+        target_link_libraries(deskpet_steam_tests PRIVATE DeskPet::Core deskpet_options)
+        add_test(NAME deskpet.steam COMMAND deskpet_steam_tests)
     endif()
 endif()
