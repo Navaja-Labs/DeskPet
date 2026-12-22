@@ -1,12 +1,12 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QDir>
+#include <QDialog>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QProgressDialog>
-#include <QStandardPaths>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -29,7 +29,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    QWidget options;
+    QDialog options;
     options.setWindowTitle("Desinstalar DeskPet");
     auto* layout = new QVBoxLayout(&options);
     auto* keep_config = new QCheckBox("Conservar mi configuración y preferencias");
