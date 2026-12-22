@@ -23,7 +23,7 @@ int main(){
  ok &= check(r.cpu_profile==s.cpu_profile&&r.background_animations&&r.power_saver,"performance round trip");
  {std::ofstream f(manager.file_path(),std::ios::trunc);f<<"fps=999\nvisible_duration_seconds=999\ngpu_acceleration=false\ngpu_mode=disabled\ngpu_memory_limit_mib=999\nrenderer=gpu\n";}
  auto bad=manager.load();ok &= check(bad.fps==24&&bad.visible_duration_seconds==10&&bad.renderer==deskpet::config::Renderer::Software&&bad.gpu_mode==deskpet::config::GpuMode::Disabled,"invalid values sanitized");
- {std::ofstream f(manager.file_path(),std::ios::trunc);f<<"gpu_acceleration=false\\nrenderer=gpu\\n";}
+ {std::ofstream f(manager.file_path(),std::ios::trunc);f<<"gpu_acceleration=false\nrenderer=gpu\n";}
  auto legacy=manager.load();ok &= check(legacy.gpu_mode==deskpet::config::GpuMode::Disabled&&legacy.renderer==deskpet::config::Renderer::Software,"legacy disabled GPU preference migration");
  std::filesystem::remove_all(dir,ec);return ok?0:1;
 }
