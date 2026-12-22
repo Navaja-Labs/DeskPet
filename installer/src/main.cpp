@@ -169,7 +169,7 @@ public:
         for (const auto& item : {std::pair<const char*, int>{"Tranquilo", 0}, {"Normal", 1}, {"Activo", 2}}) movement_combo_->addItem(item.first, item.second);
         for (const int seconds : {5, 10, 20, 30}) duration_combo_->addItem(QString::number(seconds) + " s", seconds);
         for (const auto& item : {std::pair<const char*, int>{"Descansar", 0}, {"Explorar", 1}, {"Dormir", 2}}) idle_combo_->addItem(item.first, item.second);
-        for (const auto& item : {std::pair<const char*, int>{"Cualquier borde", 0}, {"Izquierdo", 1}, {"Derecho", 2}}) edge_combo_->addItem(item.first, item.second);
+        for (const auto& item : {std::pair<const char*, int>{"Cualquier borde", 0}, {"Izquierdo", 1}, {"Derecho", 2}, {"Arriba", 3}, {"Abajo", 4}}) edge_combo_->addItem(item.first, item.second);
         for (const auto& item : {std::pair<const char*, int>{"Reducido", 0}, {"Normal", 1}}) cpu_combo_->addItem(item.first, item.second);
         frequency_combo_->setCurrentIndex(1);
         movement_combo_->setCurrentIndex(1);
@@ -437,6 +437,8 @@ private:
         edge_combo_->setItemText(0, language() == InstallerLanguage::English ? "Any edge" : "Cualquier borde");
         edge_combo_->setItemText(1, language() == InstallerLanguage::English ? "Left" : "Izquierdo");
         edge_combo_->setItemText(2, language() == InstallerLanguage::English ? "Right" : "Derecho");
+        edge_combo_->setItemText(3, language() == InstallerLanguage::English ? "Top" : "Arriba");
+        edge_combo_->setItemText(4, language() == InstallerLanguage::English ? "Bottom" : "Abajo");
         cpu_combo_->setItemText(0, language() == InstallerLanguage::English ? "Reduced" : "Reducido");
         summary_page_->setTitle(t.summary);
         updateSummary();
