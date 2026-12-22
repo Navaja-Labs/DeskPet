@@ -5,16 +5,17 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
+#include <QLocale>
 #include <QMessageBox>
-#include <QProgressDialog>
 #include <QPushButton>
-#include <QStandardPaths>
 #include <QVBoxLayout>
 #include <QWizard>
 #include <QWizardPage>
-
-#include <optional>
+#include <QCoreApplication>
+#include <QDialog>
 
 namespace {
 
@@ -26,9 +27,6 @@ struct Text final {
     QString next;
     QString back;
     QString cancel;
-    QString language;
-    QString spanish;
-    QString english;
     QString welcome;
     QString welcome_body;
     QString destination;
@@ -37,7 +35,6 @@ struct Text final {
     QString autostart;
     QString summary;
     QString install;
-    QString finish;
     QString missing_runtime;
     QString install_failed;
     QString installed;
@@ -49,22 +46,22 @@ Text strings(Language language) {
     if (language == Language::English) {
         return {
             "DeskPet Setup", "Choose your language", "Next", "Back", "Cancel",
-            "Language", "Spanish", "English", "Welcome to DeskPet",
+            "Welcome to DeskPet",
             "This wizard installs DeskPet for the current user. No administrator permissions are required.",
             "Installation folder", "Browse…", "Installation options",
             "Start DeskPet automatically when I log in", "Ready to install",
-            "Install", "Finish", "The DeskPet runtime (deskpet) was not found next to this installer.",
+            "Install", "The DeskPet runtime (deskpet) was not found next to this installer.",
             "Installation failed", "DeskPet was installed successfully.",
             "DeskPet", "A lightweight desktop companion"
         };
     }
     return {
         "Instalador de DeskPet", "Selecciona tu idioma", "Siguiente", "Atrás", "Cancelar",
-        "Idioma", "Español", "Inglés", "Bienvenido a DeskPet",
+        "Bienvenido a DeskPet",
         "Este asistente instala DeskPet para el usuario actual. No necesita permisos de administrador.",
         "Carpeta de instalación", "Examinar…", "Opciones de instalación",
         "Iniciar DeskPet automáticamente al iniciar sesión", "Todo está listo para instalar",
-        "Instalar", "Finalizar", "No se encontró el ejecutable deskpet junto al instalador.",
+        "Instalar", "No se encontró el ejecutable deskpet junto al instalador.",
         "Error de instalación", "DeskPet se instaló correctamente.",
         "DeskPet", "Una mascota ligera para tu escritorio"
     };
@@ -108,10 +105,11 @@ public:
         destination_layout->addLayout(path_row);
         connect(browse_button, &QPushButton::clicked, this, [this] {
             const QString selected = QFileDialog::getExistingDirectory(
-                this, tr("Select installation parent directory"), path_edit_->text());
+                this, strings(language()).destination, path_edit_->text());
             if (!selected.isEmpty()) path_edit_->setText(QDir(selected).filePath("DeskPet"));
         });
         browse_button_ = browse_button;
+        connect(path_edit_, &QLineEdit::textChanged, this, [this] { updateSummary(); });
 
         auto* options_layout = qobject_cast<QVBoxLayout*>(options_page_->layout());
         autostart_check_ = new QCheckBox;
@@ -144,13 +142,18 @@ private:
         return static_cast<Language>(language_combo_->currentData().toInt());
     }
 
+    void updateSummary() {
+        const Text t = strings(language());
+        summary_label_->setText(t.summary + "\n\n" + path_edit_->text());
+    }
+
     void retranslate() {
         const Text t = strings(language());
         setWindowTitle(t.title);
         setButtonText(QWizard::NextButton, t.next);
         setButtonText(QWizard::BackButton, t.back);
         setButtonText(QWizard::CancelButton, t.cancel);
-        setButtonText(QWizard::FinishButton, t.finish);
+        setButtonText(QWizard::FinishButton, t.install);
         language_page_->setTitle(t.subtitle);
         welcome_page_->setTitle(t.welcome);
         welcome_label_->setText(t.welcome_body);
@@ -161,8 +164,7 @@ private:
         options_label_->setText(t.options);
         autostart_check_->setText(t.autostart);
         summary_page_->setTitle(t.summary);
-        summary_label_->setText(t.summary + "\n\n" + path_edit_->text());
-        setButtonText(QWizard::CommitButton, t.install);
+        updateSummary();
     }
 
     bool install() {
@@ -196,7 +198,7 @@ private:
         }
         QFile::setPermissions(target, QFile::permissions(source));
 
-        const QString applications = QDir::home().filePath(".local/share/applications");
+        const QString applications = QDir::homePath() + "/.local/share/applications";
         if (!QDir().mkpath(applications)) {
             QMessageBox::critical(this, t.install_failed, t.install_failed);
             return false;
@@ -204,8 +206,8 @@ private:
         const QString desktop_file = QDir(applications).filePath("deskpet.desktop");
         const QString desktop_contents =
             "[Desktop Entry]\nType=Application\nName=" + t.desktop_name +
-            "\nComment=" + t.desktop_comment + "\nExec=" + target +
-            "\nTerminal=false\nCategories=Utility;\n";
+            "\nComment=" + t.desktop_comment + "\nExec=\"" + target +
+            "\"\nTerminal=false\nCategories=Utility;\n";
         QFile desktop(desktop_file);
         if (!desktop.open(QIODevice::WriteOnly | QIODevice::Truncate) ||
             desktop.write(desktop_contents.toUtf8()) < 0) {
@@ -214,7 +216,7 @@ private:
         }
         desktop.close();
 
-        const QString autostart_dir = QDir::home().filePath(".config/autostart");
+        const QString autostart_dir = QDir::homePath() + "/.config/autostart";
         const QString autostart_file = QDir(autostart_dir).filePath("deskpet.desktop");
         if (autostart_check_->isChecked()) {
             if (!QDir().mkpath(autostart_dir)) {
