@@ -8,7 +8,7 @@ enum class Language { Spanish, English };
 enum class AppearanceFrequency { Rare, Normal, Frequent };
 enum class MovementStyle { Calm, Normal, Active };
 enum class IdleBehavior { Rest, Explore, Sleep };
-enum class ScreenEdge { Any, Left, Right };
+enum class ScreenEdge { Any, Left, Right, Top, Bottom };
 enum class CpuProfile { Reduced, Normal };
 struct Settings final {
  bool autostart{true}; bool gpu_acceleration{false}; Renderer renderer{Renderer::Software}; int fps{24};
