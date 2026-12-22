@@ -335,6 +335,12 @@ public:
         options_layout->addWidget(idle_combo_);
         options_layout->addWidget(cursor_check_);
         options_layout->addWidget(multiple_pets_check_);
+        multiple_pets_note_ = new QLabel;
+        multiple_pets_note_->setWordWrap(true);
+        multiple_pets_note_->setStyleSheet("QLabel { color: #e7c98b; font-size: 9pt; padding: 2px 6px 8px 6px; }");
+        multiple_pets_note_->setVisible(false);
+        options_layout->addWidget(multiple_pets_note_);
+        connect(multiple_pets_check_, &QCheckBox::toggled, multiple_pets_note_, &QWidget::setVisible);
         options_layout->addWidget(desktop_heading_ = new QLabel);
         options_layout->addWidget(edge_label_ = new QLabel);
         options_layout->addWidget(edge_combo_);
@@ -550,6 +556,9 @@ private:
         gpu_check_->setText(t.gpu);
         renderer_label_->setText(t.renderer);
         gpu_efficiency_note_->setText(t.gpu_efficiency_note);
+        multiple_pets_note_->setText(language() == InstallerLanguage::English
+            ? "Warning: RAM usage may increase to approximately 40 MiB with 2 pets, 60 MiB with 3, and 80 MiB with 4."
+            : "Advertencia: el consumo de RAM puede subir aproximadamente a 40 MiB con 2 mascotas, 60 MiB con 3 y 80 MiB con 4.");
         gpu_mode_combo_->setItemText(0, language() == InstallerLanguage::English ? "Automatic (> 8 GiB VRAM)" : "Automático (> 8 GiB de VRAM)");
         gpu_mode_combo_->setItemText(1, language() == InstallerLanguage::English ? "Efficient" : "Eficiente");
         gpu_mode_combo_->setItemText(2, language() == InstallerLanguage::English ? "Balanced" : "Equilibrado");
@@ -1017,6 +1026,7 @@ private:
     QLabel* summary_label_{};
     QLabel* renderer_label_{};
     QLabel* gpu_efficiency_note_{};
+    QLabel* multiple_pets_note_{};
     QLabel* fps_label_{};
     QLabel* memory_label_{};
     QLabel* animation_label_{};
