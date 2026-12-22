@@ -1,11 +1,11 @@
 #include "deskpet/config/config_manager.hpp"
 
 #include <array>
-#include <cctype>
 #include <cstdlib>
 #include <fstream>
-#include <string_view>
+#include <string>
 #include <system_error>
+#include <utility>
 
 #if defined(_WIN32)
 #define NOMINMAX
@@ -17,9 +17,7 @@ namespace {
 
 [[nodiscard]] std::string trim(std::string value) {
     const auto first = value.find_first_not_of(" \t\r\n");
-    if (first == std::string::npos) {
-        return {};
-    }
+    if (first == std::string::npos) return {};
     const auto last = value.find_last_not_of(" \t\r\n");
     return value.substr(first, last - first + 1);
 }
@@ -57,8 +55,7 @@ namespace {
 }
 
 [[nodiscard]] Language parse_language(const std::string& value) {
-    if (value == "en") return Language::English;
-    return Language::Spanish;
+    return value == "en" ? Language::English : Language::Spanish;
 }
 
 [[nodiscard]] std::string environment_value(const char* name) {
@@ -80,21 +77,15 @@ Settings ConfigManager::load() const {
     settings.language = detect_language();
 
     std::ifstream input(file_path_);
-    if (!input) {
-        return settings;
-    }
+    if (!input) return settings;
 
     std::string line;
     while (std::getline(input, line)) {
         line = trim(std::move(line));
-        if (line.empty() || line.front() == '#' || line.front() == ';') {
-            continue;
-        }
+        if (line.empty() || line.front() == '#' || line.front() == ';') continue;
 
         const auto separator = line.find('=');
-        if (separator == std::string::npos) {
-            continue;
-        }
+        if (separator == std::string::npos) continue;
 
         const std::string key = trim(line.substr(0, separator));
         const std::string value = trim(line.substr(separator + 1));
@@ -110,10 +101,8 @@ Settings ConfigManager::load() const {
         else if (key == "language") settings.language = parse_language(value);
     }
 
-    // Software is the safe default; GPU rendering requires explicit opt-in.
-    if (!settings.gpu_acceleration) {
-        settings.renderer = Renderer::Software;
-    }
+    // GPU rendering is never selected unless acceleration was explicitly enabled.
+    if (!settings.gpu_acceleration) settings.renderer = Renderer::Software;
     return settings;
 }
 
