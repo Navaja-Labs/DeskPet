@@ -65,7 +65,12 @@ void writeInstallerLog(const QString& level, const QString& message) {
     const QString logDirectory = QDir(stateHome).filePath("deskpet");
     if (!QDir().mkpath(logDirectory)) return;
 
-    QFile logFile(QDir(logDirectory).filePath("installer.log"));
+    const QString logPath = QDir(logDirectory).filePath("installer.log");
+    if (QFileInfo(logPath).size() > 1024 * 1024) {
+        QFile::remove(logPath + ".1");
+        QFile::rename(logPath, logPath + ".1");
+    }
+    QFile logFile(logPath);
     if (!logFile.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) return;
 
     QTextStream stream(&logFile);
