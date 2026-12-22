@@ -16,8 +16,7 @@ public:
     [[nodiscard]] bool save(const Settings& settings, std::string* error = nullptr) const;
 
     [[nodiscard]] static std::filesystem::path default_file_path();
-    [[nodiscard]] static Language detect_language() noexcept;
-
+    [[nodiscard]] static Language detect_language();
 private:
     std::filesystem::path file_path_;
 };
