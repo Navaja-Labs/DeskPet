@@ -42,6 +42,20 @@
 
 namespace {
 
+QString xdgDataHome() {
+    QString path = qEnvironmentVariable("XDG_DATA_HOME");
+    if (path.isEmpty() || !QDir::isAbsolutePath(path))
+        path = QDir::homePath() + "/.local/share";
+    return QDir::cleanPath(path);
+}
+
+QString xdgConfigHome() {
+    QString path = qEnvironmentVariable("XDG_CONFIG_HOME");
+    if (path.isEmpty() || !QDir::isAbsolutePath(path))
+        path = QDir::homePath() + "/.config";
+    return QDir::cleanPath(path);
+}
+
 void writeInstallerLog(const QString& level, const QString& message) {
     QString stateHome = qEnvironmentVariable("XDG_STATE_HOME");
     if (stateHome.isEmpty() || !QDir::isAbsolutePath(stateHome)) {
@@ -660,8 +674,8 @@ private:
         const QString uninstaller_target = QDir(destination).filePath("deskpet-uninstaller");
         const QString uninstaller_staged = uninstaller_target + ".new";
         const QString uninstaller_backup = uninstaller_target + ".backup";
-        const QString applications = QDir::homePath() + "/.local/share/applications";
-        const QString autostart_dir = QDir::homePath() + "/.config/autostart";
+        const QString applications = QDir(xdgDataHome()).filePath("applications");
+        const QString autostart_dir = QDir(xdgConfigHome()).filePath("autostart");
         const QString desktop_file = QDir(applications).filePath("deskpet.desktop");
         const QString autostart_file = QDir(autostart_dir).filePath("deskpet.desktop");
         const QString marker_backup_path =
