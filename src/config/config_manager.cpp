@@ -180,7 +180,7 @@ std::filesystem::path ConfigManager::default_file_path() {
 #endif
 }
 
-Language ConfigManager::detect_language() noexcept {
+Language ConfigManager::detect_language() {
 #if defined(_WIN32)
     wchar_t locale_name[LOCALE_NAME_MAX_LENGTH]{};
     if (GetUserDefaultLocaleName(locale_name, LOCALE_NAME_MAX_LENGTH) > 0) {
