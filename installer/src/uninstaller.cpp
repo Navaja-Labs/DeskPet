@@ -35,9 +35,7 @@ int main(int argc, char* argv[]) {
     auto* keep_config = new QCheckBox("Conservar mi configuración y preferencias");
     keep_config->setChecked(true);
     layout->addWidget(keep_config);
-    options.setLayout(layout);
     options.resize(360, 90);
-    options.show();
     if (options.exec() == QDialog::Rejected) return 0;
 
     const auto answer = QMessageBox::question(
