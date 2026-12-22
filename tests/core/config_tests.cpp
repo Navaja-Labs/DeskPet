@@ -1,7 +1,8 @@
 #include "deskpet/config/config_manager.hpp"
 
 #include <filesystem>
-#include <iostream>\n#include <fstream>
+#include <iostream>
+#include <fstream>
 #include <string>
 
 namespace {
@@ -41,7 +42,7 @@ int main() {
 
     {
         std::ofstream malformed{directory / "config.ini", std::ios::trunc};
-        malformed << "fps=999\\n";
+        malformed << "fps=999\n";
     }
     const auto sanitized = manager.load();
     passed &= check(sanitized.fps == 24, "unsupported FPS falls back to 24");
