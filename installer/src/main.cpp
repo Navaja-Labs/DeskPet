@@ -99,7 +99,77 @@ class Installer final : public QWizard {
 public:
     Installer() {
         setWizardStyle(QWizard::ModernStyle);
-        setMinimumSize(650, 560);
+        setAttribute(Qt::WA_TranslucentBackground);
+        setMinimumSize(720, 620);
+        setStyleSheet(QStringLiteral(R"(
+            QWizard {
+                background: transparent;
+                color: #edf2ff;
+                font-family: "Noto Sans", "Segoe UI", sans-serif;
+                font-size: 10pt;
+            }
+            QWizardPage {
+                background: rgba(18, 24, 38, 238);
+                color: #edf2ff;
+                border: 1px solid rgba(148, 163, 184, 75);
+                border-radius: 18px;
+            }
+            QLabel { color: #e7edf8; background: transparent; padding: 3px; }
+            QWizardPage > QLabel { font-size: 11pt; }
+            QLineEdit, QComboBox {
+                color: #f8fafc;
+                background: rgba(255, 255, 255, 15);
+                border: 1px solid rgba(148, 163, 184, 105);
+                border-radius: 9px;
+                padding: 9px 11px;
+                selection-background-color: #6478d3;
+            }
+            QLineEdit:focus, QComboBox:focus {
+                border: 1px solid #8ea2ff;
+                background: rgba(255, 255, 255, 23);
+            }
+            QComboBox::drop-down { border: 0; width: 28px; }
+            QComboBox QAbstractItemView {
+                color: #f8fafc; background: #202a3d;
+                selection-background-color: #5268b8;
+                border: 1px solid #52617d; outline: 0;
+            }
+            QCheckBox {
+                color: #e7edf8; spacing: 9px; padding: 5px 3px;
+                background: transparent;
+            }
+            QCheckBox::indicator {
+                width: 17px; height: 17px; border-radius: 5px;
+                border: 1px solid #71809c;
+                background: rgba(255, 255, 255, 18);
+            }
+            QCheckBox::indicator:checked {
+                background: #7188e8; border: 1px solid #aab8ff;
+            }
+            QPushButton {
+                color: #f8fafc; background: rgba(99, 120, 210, 205);
+                border: 1px solid rgba(173, 188, 255, 100);
+                border-radius: 9px; padding: 9px 18px; min-width: 76px;
+            }
+            QPushButton:hover { background: rgba(119, 140, 232, 235); }
+            QPushButton:pressed { background: rgba(74, 91, 166, 240); }
+            QPushButton:disabled {
+                color: #8791a5; background: rgba(90, 100, 120, 80);
+                border-color: rgba(130, 140, 160, 45);
+            }
+            QScrollArea, QScrollArea > QWidget > QWidget {
+                background: transparent; border: 0;
+            }
+            QScrollBar:vertical {
+                background: rgba(255, 255, 255, 12);
+                width: 9px; margin: 3px; border-radius: 4px;
+            }
+            QScrollBar::handle:vertical {
+                background: rgba(150, 166, 210, 130);
+                min-height: 28px; border-radius: 4px;
+            }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+        )"));
         setOption(QWizard::NoBackButtonOnStartPage, true);
         setOption(QWizard::HaveCustomButton1, true);
         setButtonText(QWizard::CustomButton1, "Buscar actualizaciones");
