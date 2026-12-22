@@ -112,7 +112,7 @@ Text strings(InstallerLanguage language) {
             "Installation failed", "DeskPet was installed successfully.",
             "DeskPet", "A lightweight desktop companion",
             "Choose a valid installation folder.", "Could not save DeskPet settings.",
-            "Efficiency mode: GPU rendering will use a 24 FPS cap, reduced animation detail and no background animation when the runtime supports these settings. Preferences are saved now; runtime enforcement is part of a later development phase."
+            "Automatic mode enables GPU acceleration only above 8 GiB of dedicated VRAM. Every GPU profile has a strict 30 MiB maximum memory budget. The renderer will enforce this ceiling when implemented; installer preferences are saved now."
         };
     }
     return {
@@ -129,7 +129,7 @@ Text strings(InstallerLanguage language) {
         "Error de instalación", "DeskPet se instaló correctamente.",
         "DeskPet", "Una mascota ligera para tu escritorio",
         "Selecciona una carpeta de instalación válida.", "No se pudo guardar la configuración de DeskPet.",
-        "Modo eficiente: el renderizado GPU utilizará un límite de 24 FPS, menos detalle de animación y ninguna animación en segundo plano cuando el motor lo admita. Las preferencias se guardan ahora; su aplicación real llegará en una fase posterior."
+        "El modo automático activa la aceleración GPU solo por encima de 8 GiB de VRAM dedicada. Todos los perfiles tienen un límite estricto de 30 MiB de memoria gráfica. El futuro renderizador deberá respetar ese límite; por ahora se guardan las preferencias."
     };
 }
 
