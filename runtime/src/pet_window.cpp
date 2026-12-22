@@ -20,17 +20,21 @@ constexpr int window_height = 190;
 PetWindow::PetWindow(config::Settings settings, QWidget* parent)
     : QWidget(parent), settings_(settings) {
     setWindowTitle(QStringLiteral("DeskPet"));
-    setWindowFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
+
+    // Keep the mascot above normal application windows. The input-transparent
+    // flag lets mouse/keyboard input pass straight through to the application
+    // underneath instead of being intercepted by this overlay.
+    setWindowFlags(Qt::Tool
+                   | Qt::FramelessWindowHint
+                   | Qt::WindowStaysOnTopHint
+                   | Qt::WindowDoesNotAcceptFocus
+                   | Qt::WindowTransparentForInput);
     setAttribute(Qt::WA_TranslucentBackground);
     setAttribute(Qt::WA_ShowWithoutActivating);
     setAttribute(Qt::WA_TransparentForMouseEvents);
     setAttribute(Qt::WA_NoSystemBackground);
     setFocusPolicy(Qt::NoFocus);
     resize(window_width, window_height);
-
-    if (!settings_.always_on_top) {
-        setWindowFlag(Qt::WindowStaysOnTopHint, false);
-    }
 
     if (const QScreen* screen = QGuiApplication::primaryScreen()) {
         const QRect area = screen->availableGeometry();
