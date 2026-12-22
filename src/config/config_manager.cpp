@@ -42,7 +42,7 @@ namespace {
     return 24;
 }
 
-[[nodiscard]] MemoryProfile parse_gpu_mode(const std::string& value) { if (value == "efficient") return GpuMode::Efficient; if (value == "balanced") return GpuMode::Balanced; if (value == "performance") return GpuMode::Performance; if (value == "disabled") return GpuMode::Disabled; return GpuMode::Automatic; }
+[[nodiscard]] GpuMode parse_gpu_mode(const std::string& value) { if (value == "efficient") return GpuMode::Efficient; if (value == "balanced") return GpuMode::Balanced; if (value == "performance") return GpuMode::Performance; if (value == "disabled") return GpuMode::Disabled; return GpuMode::Automatic; }
 
 [[nodiscard]] MemoryProfile parse_memory(const std::string& value) {
     if (value == "balanced") return MemoryProfile::Balanced;
