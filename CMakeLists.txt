@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(DeskPet VERSION 0.1.0 DESCRIPTION "Lightweight cross-platform desktop companion" LANGUAGES CXX)
 
 option(DESKPET_BUILD_TESTS "Build DeskPet tests" ON)
+option(DESKPET_BUILD_INSTALLER "Build the Qt 6 installer" ON)
 option(DESKPET_ENABLE_STRICT_WARNINGS "Enable strict compiler warnings" ON)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -39,6 +40,13 @@ endif()
 
 add_executable(deskpet src/main.cpp)
 target_link_libraries(deskpet PRIVATE DeskPet::Core deskpet_options)
+
+if(DESKPET_BUILD_INSTALLER)
+    find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
+    add_executable(deskpet-installer installer/src/main.cpp)
+    target_link_libraries(deskpet-installer PRIVATE Qt6::Widgets deskpet_options)
+    set_target_properties(deskpet-installer PROPERTIES OUTPUT_NAME "deskpet-installer")
+endif()
 
 if(DESKPET_BUILD_TESTS)
     include(CTest)
