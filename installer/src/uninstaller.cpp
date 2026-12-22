@@ -1,5 +1,6 @@
 #include <QApplication>
 #include <QCheckBox>
+#include <QDialog>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -8,6 +9,8 @@
 #include <QMessageBox>
 #include <QProgressDialog>
 #include <QTextStream>
+#include <QStringList>
+#include <QVBoxLayout>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -83,6 +86,7 @@ int main(int argc, char* argv[]) {
     const QString runtime_path = QDir(clean_path).filePath("deskpet");
 
     if (clean_path.isEmpty() || clean_path == "/" || clean_path == home ||
+        !clean_path.startsWith(home + QDir::separator()) ||
         !QFileInfo(marker_path).isFile() || QFileInfo(marker_path).isSymLink() ||
         !QFileInfo(runtime_path).isFile() || QFileInfo(runtime_path).isSymLink()) {
         QMessageBox::critical(nullptr, "Desinstalador de DeskPet",
