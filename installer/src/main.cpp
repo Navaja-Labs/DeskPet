@@ -668,7 +668,10 @@ private:
         }
 
         const QString destination = QDir::cleanPath(path_edit_->text().trimmed());
-        if (destination.isEmpty() || QFileInfo(destination).isFile() || QFileInfo(destination).isSymLink()) {
+        const QString user_home = QDir::cleanPath(QDir::homePath());
+        const bool inside_user_home = destination.startsWith(user_home + QDir::separator());
+        if (destination.isEmpty() || destination == "/" || destination == user_home ||
+            !inside_user_home || QFileInfo(destination).isFile() || QFileInfo(destination).isSymLink()) {
             writeInstallerLog("WARNING", "Rejected invalid or symbolic-link destination: " + destination);
             QMessageBox::warning(this, t.title, t.invalid_destination);
             return false;
@@ -720,7 +723,8 @@ private:
 
         // Never discard recovery backups left by an interrupted installation.
         if (QFileInfo::exists(backup) || QFileInfo::exists(uninstaller_backup) ||
-            QFileInfo::exists(marker_backup_path)) {
+            QFileInfo::exists(marker_backup_path) || QFileInfo::exists(staged) ||
+            QFileInfo::exists(uninstaller_staged)) {
             writeInstallerLog("ERROR", "Recovery backup detected; refusing to overwrite it: " + destination);
             QMessageBox::critical(this, t.install_failed,
                 language() == InstallerLanguage::English
@@ -759,9 +763,6 @@ private:
                 ? "Could not create the installation directory."
                 : "No se pudo crear el directorio de instalación.");
         }
-        QFile::remove(staged);
-        QFile::remove(uninstaller_staged);
-
         if (!step(2, language() == InstallerLanguage::English
                 ? "Copying runtime…" : "Copiando el ejecutable…")) return false;
         if (!QFile::copy(source, staged)) {
