@@ -43,6 +43,16 @@ QString dataHome() {
     return QDir::cleanPath(path);
 }
 
+bool removeShortcutIfOwned(const QString& shortcutPath, const QString& executablePath) {
+    QFile shortcut(shortcutPath);
+    if (!shortcut.exists()) return true;
+    if (!shortcut.open(QIODevice::ReadOnly | QIODevice::Text)) return false;
+    const QByteArray contents = shortcut.readAll();
+    shortcut.close();
+    if (!contents.contains(executablePath.toUtf8())) return true;
+    return QFile::remove(shortcutPath);
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -133,13 +143,15 @@ int main(int argc, char* argv[]) {
     progress.setValue(2);
     const QString applications = QDir(dataHome()).filePath("applications");
     const QString autostart = QDir(configHome()).filePath("autostart");
-    const bool shortcuts_removed =
-        QFile::remove(QDir(applications).filePath("deskpet.desktop")) ||
-        !QFileInfo::exists(QDir(applications).filePath("deskpet.desktop"));
-    QFile::remove(QDir(applications).filePath("deskpet-uninstall.desktop"));
-    QFile::remove(QDir(autostart).filePath("deskpet.desktop"));
-    if (!shortcuts_removed)
-        writeLog("WARNING", "Could not remove the DeskPet application menu entry.");
+    const bool application_entry_removed = removeShortcutIfOwned(
+        QDir(applications).filePath("deskpet.desktop"), runtime_path);
+    const bool uninstaller_entry_removed = removeShortcutIfOwned(
+        QDir(applications).filePath("deskpet-uninstall.desktop"),
+        QDir(clean_path).filePath("deskpet-uninstaller"));
+    const bool autostart_entry_removed = removeShortcutIfOwned(
+        QDir(autostart).filePath("deskpet.desktop"), runtime_path);
+    if (!application_entry_removed || !uninstaller_entry_removed || !autostart_entry_removed)
+        writeLog("WARNING", "One or more DeskPet shortcuts could not be removed.");
 
     progress.setLabelText("Procesando configuración…");
     progress.setValue(3);
