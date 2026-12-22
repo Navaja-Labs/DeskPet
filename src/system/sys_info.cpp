@@ -66,6 +66,27 @@ namespace {
         std::uint64_t bytes = 0;
         if (memory_file >> bytes) largest_heap = (bytes > largest_heap) ? bytes : largest_heap;
     }
+    const std::filesystem::path nvidia_path{"/proc/driver/nvidia/gpus"};
+    ec.clear();
+    if (std::filesystem::is_directory(nvidia_path, ec)) {
+        for (std::filesystem::directory_iterator it{nvidia_path, ec}, end; !ec && it != end; it.increment(ec)) {
+            std::ifstream information{it->path() / "information"};
+            std::string line;
+            while (std::getline(information, line)) {
+                constexpr const char* prefix = "Video Memory:";
+                if (line.rfind(prefix, 0) != 0) continue;
+                const auto digit = line.find_first_of("0123456789");
+                if (digit == std::string::npos) continue;
+                try {
+                    const auto mib = std::stoull(line.substr(digit));
+                    const std::uint64_t bytes = mib * 1024ULL * 1024ULL;
+                    if (bytes > largest_heap) largest_heap = bytes;
+                } catch (...) {
+                    // Ignore invalid driver metadata.
+                }
+            }
+        }
+    }
     return largest_heap;
 }
 
