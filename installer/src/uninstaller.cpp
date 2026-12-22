@@ -21,7 +21,12 @@ void writeLog(const QString& level, const QString& message) {
     const QString directory = QDir(stateHome).filePath("deskpet");
     if (!QDir().mkpath(directory)) return;
 
-    QFile file(QDir(directory).filePath("uninstaller.log"));
+    const QString logPath = QDir(directory).filePath("uninstaller.log");
+    if (QFileInfo(logPath).size() > 1024 * 1024) {
+        QFile::remove(logPath + ".1");
+        QFile::rename(logPath, logPath + ".1");
+    }
+    QFile file(logPath);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) return;
 
     QTextStream stream(&file);
