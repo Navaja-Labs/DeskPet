@@ -22,6 +22,7 @@
 #include <QDialog>
 
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -344,11 +345,24 @@ private:
         summary += t.animation + ": " + animation_name(s.animation_quality) + "\n";
         summary += t.random_appearance + ": " + settingText(s.random_appearance, yes, no) + "\n";
         summary += t.notifications + ": " + settingText(s.notifications, yes, no);
-        summary += "\\n\\nComportamiento: " + frequency_combo_->currentText() + ", " +
-                   movement_combo_->currentText() + ", " + duration_combo_->currentText() + ", " + idle_combo_->currentText();
-        summary += "\\nEscritorio: " + edge_combo_->currentText() + ", varios monitores=" +
+        summary += "\\n\\n" + (language() == InstallerLanguage::English ? "Behavior" : "Comportamiento") + ": ";
+        summary += frequency_combo_->currentText() + ", " + movement_combo_->currentText() + ", " +
+                   duration_combo_->currentText() + ", " + idle_combo_->currentText();
+        summary += "\\n" + (language() == InstallerLanguage::English ? "Cursor interaction" : "Interacción con cursor") +
+                   ": " + settingText(cursor_check_->isChecked(), yes, no);
+        summary += "\\n" + (language() == InstallerLanguage::English ? "Multiple pets" : "Varias mascotas") +
+                   ": " + settingText(multiple_pets_check_->isChecked(), yes, no);
+        summary += "\\n\\n" + (language() == InstallerLanguage::English ? "Desktop" : "Escritorio") + ": ";
+        summary += edge_combo_->currentText() + ", varios monitores=" +
                    settingText(multi_monitor_check_->isChecked(), yes, no);
-        summary += "\\nRendimiento: CPU " + cpu_combo_->currentText() + ", animaciones en segundo plano=" +
+        summary += "\\n" + (language() == InstallerLanguage::English ? "Always on top" : "Siempre visible") +
+                   ": " + settingText(top_check_->isChecked(), yes, no);
+        summary += "\\n" + (language() == InstallerLanguage::English ? "Hide in fullscreen" : "Ocultar en pantalla completa") +
+                   ": " + settingText(hide_fullscreen_check_->isChecked(), yes, no);
+        summary += "\\n" + (language() == InstallerLanguage::English ? "Pause when locked" : "Pausar al bloquear") +
+                   ": " + settingText(pause_locked_check_->isChecked(), yes, no);
+        summary += "\\n\\n" + (language() == InstallerLanguage::English ? "Performance" : "Rendimiento") + ": ";
+        summary += "CPU " + cpu_combo_->currentText() + ", animaciones en segundo plano=" +
                    settingText(background_check_->isChecked(), yes, no) + ", ahorro=" +
                    settingText(power_saver_check_->isChecked(), yes, no);
         summary_label_->setText(summary);
