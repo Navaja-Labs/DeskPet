@@ -17,6 +17,14 @@
 #include <QProgressDialog>
 #include <QStorageInfo>
 #include <QTemporaryFile>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QEventLoop>
+#include <QTimer>
+#include <QVersionNumber>
 #include <QFileInfo>
 #include <QScrollArea>
 #include <QWidget>
@@ -93,6 +101,9 @@ public:
         setWizardStyle(QWizard::ModernStyle);
         setMinimumSize(650, 560);
         setOption(QWizard::NoBackButtonOnStartPage, true);
+        setOption(QWizard::HaveCustomButton1, true);
+        setButtonText(QWizard::CustomButton1, "Buscar actualizaciones");
+        connect(button(QWizard::CustomButton1), &QAbstractButton::clicked, this, [this] { checkForUpdates(); });
 
         language_page_ = new QWizardPage;
         auto* language_layout = new QVBoxLayout(language_page_);
@@ -388,6 +399,7 @@ private:
     void retranslate() {
         const Text t = strings(language());
         setWindowTitle(t.title);
+        setButtonText(QWizard::CustomButton1, language() == InstallerLanguage::English ? "Check for updates" : "Buscar actualizaciones");
         setButtonText(QWizard::NextButton, t.next);
         setButtonText(QWizard::BackButton, t.back);
         setButtonText(QWizard::CancelButton, t.cancel);
@@ -446,6 +458,64 @@ private:
         cpu_combo_->setItemText(0, language() == InstallerLanguage::English ? "Reduced" : "Reducido");
         summary_page_->setTitle(t.summary);
         updateSummary();
+    }
+
+    void checkForUpdates() {
+        const bool english = language() == InstallerLanguage::English;
+        QNetworkAccessManager manager;
+        QNetworkRequest request(QUrl("https://api.github.com/repos/Navaja-Labs/DeskPet/releases/latest"));
+        request.setHeader(QNetworkRequest::UserAgentHeader, "DeskPet-Installer");
+        request.setRawHeader("Accept", "application/vnd.github+json");
+        QNetworkReply* reply = manager.get(request);
+        QEventLoop loop;
+        QTimer timeout;
+        timeout.setSingleShot(true);
+        connect(&timeout, &QTimer::timeout, &loop, &QEventLoop::quit);
+        connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+        timeout.start(12000);
+        loop.exec();
+        if (!reply->isFinished()) {
+            reply->abort();
+            reply->deleteLater();
+            QMessageBox::warning(this, t_title(), english
+                ? "The update check timed out. Please try again later."
+                : "La comprobación agotó el tiempo de espera. Inténtalo más tarde.");
+            return;
+        }
+        const auto network_error = reply->error();
+        const QByteArray payload = reply->readAll();
+        const int http_status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        reply->deleteLater();
+        if (network_error != QNetworkReply::NoError || http_status != 200) {
+            QMessageBox::information(this, english ? "DeskPet updates" : "Actualizaciones de DeskPet",
+                english
+                    ? "No published release was found, or GitHub could not be reached."
+                    : "No se encontró una versión publicada o no fue posible conectar con GitHub.");
+            return;
+        }
+        const QJsonDocument document = QJsonDocument::fromJson(payload);
+        const QString latest_tag = document.object().value("tag_name").toString();
+        const QString latest = latest_tag.startsWith('v') ? latest_tag.mid(1) : latest_tag;
+        const QString current = QCoreApplication::applicationVersion();
+        const auto latest_version = QVersionNumber::fromString(latest);
+        const auto current_version = QVersionNumber::fromString(current);
+        if (latest_version.isNull() || current_version.isNull()) {
+            QMessageBox::warning(this, english ? "DeskPet updates" : "Actualizaciones de DeskPet",
+                english ? "The release version information is invalid."
+                        : "La información de versión publicada no es válida.");
+            return;
+        }
+        const bool newer = QVersionNumber::compare(latest_version, current_version) > 0;
+        QMessageBox::information(this, english ? "DeskPet updates" : "Actualizaciones de DeskPet",
+            newer
+                ? (english ? "A newer release is available: " : "Hay una versión más reciente: ") + latest_tag +
+                  (english ? "\\nDownload it from the official releases page."
+                           : "\\nDescárgala desde la página oficial de versiones.")
+                : (english ? "DeskPet is up to date (" : "DeskPet está actualizado (") + current + ").");
+    }
+
+    QString t_title() const {
+        return language() == InstallerLanguage::English ? "DeskPet Setup" : "Instalador de DeskPet";
     }
 
     bool install() {
