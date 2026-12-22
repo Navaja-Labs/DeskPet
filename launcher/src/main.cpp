@@ -222,7 +222,11 @@ private:
         auto* scroll = new QScrollArea;
         scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
         auto* content = new QWidget;
+        content->setMinimumWidth(0);
+        content->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
         auto* layout = new QVBoxLayout(content);
         layout->setContentsMargins(2, 4, 8, 8);
         layout->setSpacing(9);
