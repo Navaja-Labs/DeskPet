@@ -1,14 +1,42 @@
 #include <QApplication>
 #include <QCheckBox>
+#include <QDateTime>
 #include <QDir>
-#include <QDialog>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QProgressDialog>
+#include <QTextStream>
 #include <QVBoxLayout>
 #include <QWidget>
+
+namespace {
+
+void writeLog(const QString& level, const QString& message) {
+    QString stateHome = qEnvironmentVariable("XDG_STATE_HOME");
+    if (stateHome.isEmpty() || !QDir::isAbsolutePath(stateHome))
+        stateHome = QDir::homePath() + "/.local/state";
+
+    const QString directory = QDir(stateHome).filePath("deskpet");
+    if (!QDir().mkpath(directory)) return;
+
+    QFile file(QDir(directory).filePath("uninstaller.log"));
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) return;
+
+    QTextStream stream(&file);
+    stream << QDateTime::currentDateTimeUtc().toString(Qt::ISODate)
+           << " [" << level << "] " << message << Qt::endl;
+}
+
+QString configHome() {
+    QString path = qEnvironmentVariable("XDG_CONFIG_HOME");
+    if (path.isEmpty() || !QDir::isAbsolutePath(path))
+        path = QDir::homePath() + "/.config";
+    return QDir::cleanPath(path);
+}
+
+} // namespace
 
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
@@ -20,12 +48,33 @@ int main(int argc, char* argv[]) {
     if (install_path.isEmpty()) return 0;
 
     const QFileInfo selected(install_path);
-    const QString clean_path = QDir::cleanPath(selected.absoluteFilePath());
-    const QString home = QDir::cleanPath(QDir::homePath());
-    if (clean_path == "/" || clean_path == home ||
-        !QFileInfo::exists(QDir(clean_path).filePath("deskpet"))) {
+    if (selected.isSymLink() || !selected.isDir()) {
         QMessageBox::critical(nullptr, "Desinstalador de DeskPet",
-            "La carpeta seleccionada no parece contener una instalación válida de DeskPet.");
+            "La ruta seleccionada no es un directorio de instalación válido.");
+        writeLog("WARNING", "Rejected a non-directory or symbolic-link installation path.");
+        return 1;
+    }
+
+    const QString clean_path = QDir::cleanPath(selected.canonicalFilePath());
+    const QString home = QDir::cleanPath(QDir::homePath());
+    const QString marker_path = QDir(clean_path).filePath("deskpet-installation.marker");
+    const QString runtime_path = QDir(clean_path).filePath("deskpet");
+
+    if (clean_path.isEmpty() || clean_path == "/" || clean_path == home ||
+        !QFileInfo(marker_path).isFile() || !QFileInfo(runtime_path).isFile()) {
+        QMessageBox::critical(nullptr, "Desinstalador de DeskPet",
+            "La carpeta no contiene una instalación verificada de DeskPet. "
+            "No se ha eliminado ningún archivo.");
+        writeLog("WARNING", "Rejected an unverified installation path: " + install_path);
+        return 1;
+    }
+
+    QFile marker(marker_path);
+    if (!marker.open(QIODevice::ReadOnly) ||
+        !marker.readLine().startsWith("DeskPet installation")) {
+        QMessageBox::critical(nullptr, "Desinstalador de DeskPet",
+            "El marcador de instalación no es válido. No se ha eliminado ningún archivo.");
+        writeLog("WARNING", "Invalid installation marker: " + marker_path);
         return 1;
     }
 
@@ -35,7 +84,7 @@ int main(int argc, char* argv[]) {
     auto* keep_config = new QCheckBox("Conservar mi configuración y preferencias");
     keep_config->setChecked(true);
     layout->addWidget(keep_config);
-    options.resize(360, 90);
+    options.resize(390, 100);
     if (options.exec() == QDialog::Rejected) return 0;
 
     const auto answer = QMessageBox::question(
@@ -47,6 +96,8 @@ int main(int argc, char* argv[]) {
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes) return 0;
 
+    writeLog("INFO", "Uninstallation started for: " + clean_path);
+
     QProgressDialog progress("Eliminando DeskPet…", QString(), 0, 4);
     progress.setWindowTitle("Desinstalador de DeskPet");
     progress.setWindowModality(Qt::ApplicationModal);
@@ -56,29 +107,38 @@ int main(int argc, char* argv[]) {
     progress.setLabelText("Eliminando archivos de la aplicación…");
     progress.setValue(1);
     if (!QDir(clean_path).removeRecursively()) {
-        QMessageBox::critical(nullptr, "Desinstalador de DeskPet",
-            "No se pudieron eliminar todos los archivos de la instalación.");
+        const QString error = "No se pudieron eliminar todos los archivos de la instalación.";
+        writeLog("ERROR", error + " Path: " + clean_path);
+        QMessageBox::critical(nullptr, "Desinstalador de DeskPet", error);
         return 1;
     }
 
     progress.setLabelText("Eliminando accesos directos…");
     progress.setValue(2);
-    QFile::remove(QDir::homePath() + "/.local/share/applications/deskpet.desktop");
-    QFile::remove(QDir::homePath() + "/.local/share/applications/deskpet-uninstall.desktop");
-    QFile::remove(QDir::homePath() + "/.config/autostart/deskpet.desktop");
+    const QString applications = QDir::homePath() + "/.local/share/applications";
+    const QString autostart = QDir::homePath() + "/.config/autostart";
+    const bool shortcuts_removed =
+        QFile::remove(QDir(applications).filePath("deskpet.desktop")) ||
+        !QFileInfo::exists(QDir(applications).filePath("deskpet.desktop"));
+    QFile::remove(QDir(applications).filePath("deskpet-uninstall.desktop"));
+    QFile::remove(QDir(autostart).filePath("deskpet.desktop"));
+    if (!shortcuts_removed)
+        writeLog("WARNING", "Could not remove the DeskPet application menu entry.");
 
     progress.setLabelText("Procesando configuración…");
     progress.setValue(3);
     if (!keep_config->isChecked()) {
-        QString config_home = qEnvironmentVariable("XDG_CONFIG_HOME");
-        if (config_home.isEmpty() || !QDir::isAbsolutePath(config_home)) {
-            config_home = QDir::homePath() + "/.config";
+        const QString config_path = QDir(configHome()).filePath("deskpet");
+        if (QFileInfo::exists(config_path) && !QDir(config_path).removeRecursively()) {
+            writeLog("WARNING", "Could not completely remove configuration: " + config_path);
+            QMessageBox::warning(nullptr, "Desinstalador de DeskPet",
+                "La aplicación se eliminó, pero no se pudo borrar toda la configuración.");
         }
-        QDir(config_home + "/deskpet").removeRecursively();
     }
 
     progress.setValue(4);
     progress.close();
+    writeLog("INFO", "Uninstallation completed.");
     QMessageBox::information(nullptr, "Desinstalador de DeskPet",
         keep_config->isChecked()
             ? "DeskPet se desinstaló. Tu configuración se conservó."
