@@ -23,7 +23,7 @@ ctest --preset linux-debug
 Run the diagnostic report with:
 
 \`\`\`bash
-./build/linux-debug/deskpet --diagnostics
+./build/debug/deskpet --diagnostics
 \`\`\`
 
 The executable also supports \`--help\` and \`--version\`.
