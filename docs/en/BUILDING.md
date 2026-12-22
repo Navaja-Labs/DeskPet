@@ -30,7 +30,7 @@ cmake --build --preset linux-release
 After building, inspect detected hardware and the active configuration:
 
 \`\`\`bash
-./build/linux-debug/deskpet --diagnostics
+./build/debug/deskpet --diagnostics
 \`\`\`
 
 The executable also supports \`--help\` and \`--version\`.
