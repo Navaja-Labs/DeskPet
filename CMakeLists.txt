@@ -1,0 +1,41 @@
+cmake_minimum_required(VERSION 3.20)
+project(DeskPet VERSION 0.1.0 DESCRIPTION "Lightweight cross-platform desktop companion" LANGUAGES CXX)
+
+option(DESKPET_BUILD_TESTS "Build DeskPet tests" ON)
+option(DESKPET_ENABLE_STRICT_WARNINGS "Enable strict compiler warnings" ON)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+add_library(deskpet_options INTERFACE)
+if(DESKPET_ENABLE_STRICT_WARNINGS)
+    if(MSVC)
+        target_compile_options(deskpet_options INTERFACE /W4 /permissive-)
+    else()
+        target_compile_options(deskpet_options INTERFACE
+            -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion
+            -Wshadow -Wnon-virtual-dtor -Wold-style-cast
+        )
+    endif()
+endif()
+
+add_library(deskpet_core src/core/application.cpp)
+add_library(DeskPet::Core ALIAS deskpet_core)
+target_include_directories(deskpet_core PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include>
+)
+target_link_libraries(deskpet_core PRIVATE deskpet_options)
+
+add_executable(deskpet src/main.cpp)
+target_link_libraries(deskpet PRIVATE DeskPet::Core deskpet_options)
+
+if(DESKPET_BUILD_TESTS)
+    include(CTest)
+    if(BUILD_TESTING)
+        add_executable(deskpet_tests tests/core/application_tests.cpp)
+        target_link_libraries(deskpet_tests PRIVATE DeskPet::Core deskpet_options)
+        add_test(NAME deskpet.core COMMAND deskpet_tests)
+    endif()
+endif()
