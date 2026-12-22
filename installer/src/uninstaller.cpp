@@ -36,6 +36,13 @@ QString configHome() {
     return QDir::cleanPath(path);
 }
 
+QString dataHome() {
+    QString path = qEnvironmentVariable("XDG_DATA_HOME");
+    if (path.isEmpty() || !QDir::isAbsolutePath(path))
+        path = QDir::homePath() + "/.local/share";
+    return QDir::cleanPath(path);
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -61,7 +68,7 @@ int main(int argc, char* argv[]) {
     const QString runtime_path = QDir(clean_path).filePath("deskpet");
 
     if (clean_path.isEmpty() || clean_path == "/" || clean_path == home ||
-        !QFileInfo(marker_path).isFile() || !QFileInfo(runtime_path).isFile()) {
+        !QFileInfo(marker_path).isFile() || QFileInfo(marker_path).isSymLink() ||\n        !QFileInfo(runtime_path).isFile() || QFileInfo(runtime_path).isSymLink()) {
         QMessageBox::critical(nullptr, "Desinstalador de DeskPet",
             "La carpeta no contiene una instalación verificada de DeskPet. "
             "No se ha eliminado ningún archivo.");
@@ -104,19 +111,28 @@ int main(int argc, char* argv[]) {
     progress.setCancelButton(nullptr);
     progress.setMinimumDuration(0);
 
-    progress.setLabelText("Eliminando archivos de la aplicación…");
+    progress.setLabelText("Eliminando archivos de DeskPet…");
     progress.setValue(1);
-    if (!QDir(clean_path).removeRecursively()) {
-        const QString error = "No se pudieron eliminar todos los archivos de la instalación.";
-        writeLog("ERROR", error + " Path: " + clean_path);
-        QMessageBox::critical(nullptr, "Desinstalador de DeskPet", error);
-        return 1;
+    // Remove only files owned by DeskPet. Never recursively erase user-created
+    // files that may have been placed in the selected installation directory.
+    const QStringList owned_files{runtime_path, QDir(clean_path).filePath("deskpet-uninstaller"),
+                                  marker_path};
+    for (const QString& path : owned_files) {
+        if (QFileInfo::exists(path) && !QFile::remove(path)) {
+            const QString error = "No se pudo eliminar el archivo: " + path;
+            writeLog("ERROR", error);
+            QMessageBox::critical(nullptr, "Desinstalador de DeskPet", error);
+            return 1;
+        }
     }
+    const bool directory_removed = QDir().rmdir(clean_path);
+    if (!directory_removed)
+        writeLog("WARNING", "The installation folder contains remaining user files: " + clean_path);
 
     progress.setLabelText("Eliminando accesos directos…");
     progress.setValue(2);
-    const QString applications = QDir::homePath() + "/.local/share/applications";
-    const QString autostart = QDir::homePath() + "/.config/autostart";
+    const QString applications = QDir(dataHome()).filePath("applications");
+    const QString autostart = QDir(configHome()).filePath("autostart");
     const bool shortcuts_removed =
         QFile::remove(QDir(applications).filePath("deskpet.desktop")) ||
         !QFileInfo::exists(QDir(applications).filePath("deskpet.desktop"));
@@ -140,8 +156,10 @@ int main(int argc, char* argv[]) {
     progress.close();
     writeLog("INFO", "Uninstallation completed.");
     QMessageBox::information(nullptr, "Desinstalador de DeskPet",
-        keep_config->isChecked()
+        (keep_config->isChecked()
             ? "DeskPet se desinstaló. Tu configuración se conservó."
-            : "DeskPet y su configuración se desinstalaron.");
+            : "DeskPet y su configuración se desinstalaron.") +
+        (directory_removed ? QString{} :
+            QString("\\nLa carpeta de instalación se conservó porque contiene otros archivos.")));
     return 0;
 }
