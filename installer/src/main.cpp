@@ -759,17 +759,27 @@ private:
                 ? "Could not activate the uninstaller."
                 : "No se pudo activar el desinstalador.");
         }
+        const QString marker_path = QDir(destination).filePath("deskpet-installation.marker");
+        const QString marker_backup = marker_path + ".backup";
+        const bool had_marker = QFileInfo::exists(marker_path);
         auto rollback_runtime = [&] {
             QFile::remove(target);
             QFile::remove(uninstaller_target);
-            QFile::remove(QDir(destination).filePath("deskpet-installation.marker"));
+            QFile::remove(marker_path);
             if (had_previous) QFile::rename(backup, target);
             if (had_uninstaller) QFile::rename(uninstaller_backup, uninstaller_target);
+            if (had_marker) QFile::rename(marker_backup, marker_path);
         };
 
         // A marker lets the uninstaller distinguish a DeskPet installation
         // from an arbitrary folder that happens to contain a file named deskpet.
-        const QString marker_path = QDir(destination).filePath("deskpet-installation.marker");
+        QFile::remove(marker_backup);
+        if (had_marker && !QFile::rename(marker_path, marker_backup)) {
+            rollback_runtime();
+            return fail(language() == InstallerLanguage::English
+                ? "Could not back up the existing installation marker."
+                : "No se pudo respaldar el marcador de instalación existente.");
+        }
         QSaveFile marker(marker_path);
         const QByteArray marker_contents =
             QByteArray("DeskPet installation\nVersion=0.1.0\n");
@@ -869,6 +879,7 @@ private:
         }
         QFile::remove(backup);
         QFile::remove(uninstaller_backup);
+        QFile::remove(marker_backup);
         progress.close();
         writeInstallerLog("INFO", "Installation completed successfully at: " + destination);
         QMessageBox::information(this, t.title, t.installed);
