@@ -8,6 +8,6 @@ std::string to_string(Language v){return v==Language::English?"en":"es";}
 std::string to_string(AppearanceFrequency v){switch(v){case AppearanceFrequency::Rare:return "rare";case AppearanceFrequency::Normal:return "normal";case AppearanceFrequency::Frequent:return "frequent";}return "normal";}
 std::string to_string(MovementStyle v){switch(v){case MovementStyle::Calm:return "calm";case MovementStyle::Normal:return "normal";case MovementStyle::Active:return "active";}return "normal";}
 std::string to_string(IdleBehavior v){switch(v){case IdleBehavior::Rest:return "rest";case IdleBehavior::Explore:return "explore";case IdleBehavior::Sleep:return "sleep";}return "rest";}
-std::string to_string(ScreenEdge v){switch(v){case ScreenEdge::Any:return "any";case ScreenEdge::Left:return "left";case ScreenEdge::Right:return "right";}return "any";}
+std::string to_string(ScreenEdge v){switch(v){case ScreenEdge::Any:return "any";case ScreenEdge::Left:return "left";case ScreenEdge::Right:return "right";case ScreenEdge::Top:return "top";case ScreenEdge::Bottom:return "bottom";}return "any";}
 std::string to_string(CpuProfile v){return v==CpuProfile::Normal?"normal":"reduced";}
 }
