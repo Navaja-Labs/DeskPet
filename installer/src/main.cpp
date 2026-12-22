@@ -32,11 +32,30 @@
 #include <QWizard>
 #include <QWizardPage>
 #include <QDialog>
+#include <QDateTime>
+#include <QStandardPaths>
+#include <QTextStream>
 
 #include <string>
 #include <utility>
 
 namespace {
+
+void writeInstallerLog(const QString& level, const QString& message) {
+    QString stateHome = qEnvironmentVariable("XDG_STATE_HOME");
+    if (stateHome.isEmpty() || !QDir::isAbsolutePath(stateHome)) {
+        stateHome = QDir::homePath() + "/.local/state";
+    }
+    const QString logDirectory = QDir(stateHome).filePath("deskpet");
+    if (!QDir().mkpath(logDirectory)) return;
+
+    QFile logFile(QDir(logDirectory).filePath("installer.log"));
+    if (!logFile.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text)) return;
+
+    QTextStream stream(&logFile);
+    stream << QDateTime::currentDateTimeUtc().toString(Qt::ISODate)
+           << " [" << level << "] " << message << Qt::endl;
+}
 
 using deskpet::config::AnimationQuality;
 using deskpet::config::ConfigManager;
@@ -531,6 +550,7 @@ private:
     }
 
     void checkForUpdates() {
+        writeInstallerLog("INFO", "Update check started.");
         const bool english = language() == InstallerLanguage::English;
         QNetworkAccessManager manager;
         QNetworkRequest request(QUrl("https://api.github.com/repos/Navaja-Labs/DeskPet/releases/latest"));
@@ -589,6 +609,7 @@ private:
     }
 
     bool install() {
+        writeInstallerLog("INFO", "Installation started.");
         const Text t = strings(language());
         const QString source = QDir(QCoreApplication::applicationDirPath()).filePath("deskpet");
         const QString uninstaller_source = QDir(QCoreApplication::applicationDirPath()).filePath("deskpet-uninstaller");
@@ -658,6 +679,7 @@ private:
             return !progress.wasCanceled();
         };
         auto fail = [this, &t](const QString& message) {
+            writeInstallerLog("ERROR", message);
             QMessageBox::critical(this, t.install_failed, message);
             return false;
         };
@@ -831,6 +853,7 @@ private:
         QFile::remove(backup);
         QFile::remove(uninstaller_backup);
         progress.close();
+        writeInstallerLog("INFO", "Installation completed successfully at: " + destination);
         QMessageBox::information(this, t.title, t.installed);
         return true;
     }
