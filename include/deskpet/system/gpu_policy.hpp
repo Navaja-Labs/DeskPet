@@ -20,11 +20,11 @@ struct GpuRuntimePolicy final {
 // The renderer must enforce memory_budget_bytes before allocating GPU resources.
 [[nodiscard]] constexpr GpuRuntimePolicy gpu_runtime_policy(
     std::uint64_t dedicated_vram_bytes,
-    config::GpuMode mode = config::GpuMode::Automatic) noexcept {
+    config::GpuMode mode = config::GpuMode::Automatic,
+    bool gpu_renderer_selected = true) noexcept {
     const bool automatic_available = dedicated_vram_bytes > gpu_auto_threshold_bytes;
-    const bool enabled = mode == config::GpuMode::Disabled
-        ? false
-        : (mode == config::GpuMode::Automatic ? automatic_available : true);
+    const bool enabled = gpu_renderer_selected && mode != config::GpuMode::Disabled &&
+        (mode == config::GpuMode::Automatic ? automatic_available : true);
     return {automatic_available, enabled, gpu_memory_limit_bytes};
 }
 
