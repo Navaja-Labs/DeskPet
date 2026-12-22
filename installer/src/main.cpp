@@ -345,26 +345,39 @@ private:
         summary += t.animation + ": " + animation_name(s.animation_quality) + "\n";
         summary += t.random_appearance + ": " + settingText(s.random_appearance, yes, no) + "\n";
         summary += t.notifications + ": " + settingText(s.notifications, yes, no);
-        summary += "\\n\\n" + (language() == InstallerLanguage::English ? "Behavior" : "Comportamiento") + ": ";
+        const bool english = language() == InstallerLanguage::English;
+        summary += "\n\n";
+        summary += english ? "Behavior: " : "Comportamiento: ";
         summary += frequency_combo_->currentText() + ", " + movement_combo_->currentText() + ", " +
                    duration_combo_->currentText() + ", " + idle_combo_->currentText();
-        summary += "\\n" + (language() == InstallerLanguage::English ? "Cursor interaction" : "Interacción con cursor") +
-                   ": " + settingText(cursor_check_->isChecked(), yes, no);
-        summary += "\\n" + (language() == InstallerLanguage::English ? "Multiple pets" : "Varias mascotas") +
-                   ": " + settingText(multiple_pets_check_->isChecked(), yes, no);
-        summary += "\\n\\n" + (language() == InstallerLanguage::English ? "Desktop" : "Escritorio") + ": ";
-        summary += edge_combo_->currentText() + ", varios monitores=" +
-                   settingText(multi_monitor_check_->isChecked(), yes, no);
-        summary += "\\n" + (language() == InstallerLanguage::English ? "Always on top" : "Siempre visible") +
-                   ": " + settingText(top_check_->isChecked(), yes, no);
-        summary += "\\n" + (language() == InstallerLanguage::English ? "Hide in fullscreen" : "Ocultar en pantalla completa") +
-                   ": " + settingText(hide_fullscreen_check_->isChecked(), yes, no);
-        summary += "\\n" + (language() == InstallerLanguage::English ? "Pause when locked" : "Pausar al bloquear") +
-                   ": " + settingText(pause_locked_check_->isChecked(), yes, no);
-        summary += "\\n\\n" + (language() == InstallerLanguage::English ? "Performance" : "Rendimiento") + ": ";
-        summary += "CPU " + cpu_combo_->currentText() + ", animaciones en segundo plano=" +
-                   settingText(background_check_->isChecked(), yes, no) + ", ahorro=" +
-                   settingText(power_saver_check_->isChecked(), yes, no);
+        summary += "\n";
+        summary += english ? "Cursor interaction: " : "Interacción con cursor: ";
+        summary += settingText(cursor_check_->isChecked(), yes, no);
+        summary += "\n";
+        summary += english ? "Multiple pets: " : "Varias mascotas: ";
+        summary += settingText(multiple_pets_check_->isChecked(), yes, no);
+        summary += "\n\n";
+        summary += english ? "Desktop: " : "Escritorio: ";
+        summary += edge_combo_->currentText() + ", ";
+        summary += english ? "multiple monitors=" : "varios monitores=";
+        summary += settingText(multi_monitor_check_->isChecked(), yes, no);
+        summary += "\n";
+        summary += english ? "Always on top: " : "Siempre visible: ";
+        summary += settingText(top_check_->isChecked(), yes, no);
+        summary += "\n";
+        summary += english ? "Hide in fullscreen: " : "Ocultar en pantalla completa: ";
+        summary += settingText(hide_fullscreen_check_->isChecked(), yes, no);
+        summary += "\n";
+        summary += english ? "Pause when locked: " : "Pausar al bloquear: ";
+        summary += settingText(pause_locked_check_->isChecked(), yes, no);
+        summary += "\n\n";
+        summary += english ? "Performance: " : "Rendimiento: ";
+        summary += "CPU ";
+        summary += cpu_combo_->currentText() + ", ";
+        summary += english ? "background animations=" : "animaciones en segundo plano=";
+        summary += settingText(background_check_->isChecked(), yes, no);
+        summary += english ? ", power saving=" : ", ahorro de energía=";
+        summary += settingText(power_saver_check_->isChecked(), yes, no);
         summary_label_->setText(summary);
     }
 
