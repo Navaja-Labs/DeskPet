@@ -17,7 +17,7 @@ struct Settings final {
  bool random_appearance{true}; bool notifications{false}; Language language{Language::Spanish};
  AppearanceFrequency appearance_frequency{AppearanceFrequency::Normal}; MovementStyle movement_style{MovementStyle::Normal};
  int visible_duration_seconds{10}; IdleBehavior idle_behavior{IdleBehavior::Rest}; bool cursor_interaction{true}; bool multiple_pets{false};
- ScreenEdge screen_edge{ScreenEdge::Any}; bool multi_monitor{true}; bool always_on_top{true}; bool hide_fullscreen{true}; bool pause_when_locked{true};
+ ScreenEdge screen_edge{ScreenEdge::Any}; bool multi_monitor{true}; bool always_on_top{true}; bool hide_fullscreen{true}; bool pause_when_locked{true}; bool hide_when_steam_game_running{true};
  CpuProfile cpu_profile{CpuProfile::Reduced}; bool background_animations{false}; bool power_saver{false};
  [[nodiscard]] static Settings defaults() noexcept;
 };
