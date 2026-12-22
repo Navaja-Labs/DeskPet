@@ -1,0 +1,134 @@
+#include "deskpet/system/sys_info.hpp"
+
+#include <cstdlib>
+#include <filesystem>
+#include <string>
+
+#if defined(_WIN32)
+#define NOMINMAX
+#include <windows.h>
+#include <dxgi.h>
+#elif defined(__linux__)
+#include <fstream>
+#include <sstream>
+#endif
+
+namespace deskpet::system {
+namespace {
+
+[[nodiscard]] std::string env(const char* name) {
+    const char* value = std::getenv(name);
+    return value == nullptr ? std::string{} : std::string{value};
+}
+
+[[nodiscard]] std::string architecture_name() {
+#if defined(__x86_64__) || defined(_M_X64)
+    return "x86_64";
+#elif defined(__aarch64__) || defined(_M_ARM64)
+    return "aarch64";
+#elif defined(__i386__) || defined(_M_IX86)
+    return "x86";
+#else
+    return "unknown";
+#endif
+}
+
+#if defined(__linux__)
+[[nodiscard]] std::uint64_t read_total_memory() {
+    std::ifstream input{"/proc/meminfo"};
+    std::string key;
+    std::uint64_t value = 0;
+    std::string unit;
+    while (input >> key >> value >> unit) {
+        if (key == "MemTotal:") {
+            return value * 1024U;
+        }
+        std::string remainder;
+        std::getline(input, remainder);
+    }
+    return 0;
+}
+
+[[nodiscard]] std::string detect_drm_devices(bool& detected) {
+    const std::filesystem::path drm_path{"/sys/class/drm"};
+    std::error_code ec;
+    if (!std::filesystem::is_directory(drm_path, ec)) return "No se detectó información de GPU";
+
+    std::string devices;
+    for (std::filesystem::directory_iterator it{drm_path, ec}, end; !ec && it != end; it.increment(ec)) {
+        const std::string name = it->path().filename().string();
+        if (name.size() <= 4 || name.rfind("card", 0) != 0) continue;
+        const std::string suffix = name.substr(4);
+        if (suffix.find_first_not_of("0123456789") != std::string::npos) continue;
+        detected = true;
+        if (!devices.empty()) devices += ", ";
+        devices += name;
+    }
+    return devices.empty() ? "GPU no identificada" : devices;
+}
+#endif
+
+} // namespace
+
+SystemInfo SysInfo::detect() noexcept {
+    SystemInfo info{};
+    info.architecture = architecture_name();
+
+#if defined(_WIN32)
+    info.operating_system = OperatingSystem::Windows;
+    MEMORYSTATUSEX memory{};
+    memory.dwLength = sizeof(memory);
+    if (GlobalMemoryStatusEx(&memory) != 0) info.total_memory_bytes = memory.ullTotalPhys;
+
+    IDXGIFactory1* factory = nullptr;
+    if (SUCCEEDED(CreateDXGIFactory1(__uuidof(IDXGIFactory1), reinterpret_cast<void**>(&factory)))) {
+        IDXGIAdapter1* adapter = nullptr;
+        for (UINT index = 0; factory->EnumAdapters1(index, &adapter) != DXGI_ERROR_NOT_FOUND; ++index) {
+            DXGI_ADAPTER_DESC1 description{};
+            if (SUCCEEDED(adapter->GetDesc1(&description)) && (description.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) == 0U) {
+                info.gpu_detected = true;
+                info.gpu_devices = "Adaptador gráfico detectado";
+                adapter->Release();
+                break;
+            }
+            adapter->Release();
+            adapter = nullptr;
+        }
+        factory->Release();
+    }
+#elif defined(__linux__)
+    info.operating_system = OperatingSystem::Linux;
+    info.total_memory_bytes = read_total_memory();
+    info.desktop_environment = env("XDG_CURRENT_DESKTOP");
+    if (info.desktop_environment.empty()) info.desktop_environment = env("XDG_SESSION_DESKTOP");
+    if (info.desktop_environment.empty()) info.desktop_environment = "unknown";
+
+    if (!env("WAYLAND_DISPLAY").empty()) info.session_protocol = SessionProtocol::Wayland;
+    else if (!env("DISPLAY").empty()) info.session_protocol = SessionProtocol::X11;
+
+    info.gpu_devices = detect_drm_devices(info.gpu_detected);
+#else
+    info.operating_system = OperatingSystem::Unknown;
+#endif
+    return info;
+}
+
+std::string to_string(OperatingSystem value) {
+    switch (value) {
+    case OperatingSystem::Linux: return "Linux";
+    case OperatingSystem::Windows: return "Windows";
+    case OperatingSystem::Unknown: return "Desconocido";
+    }
+    return "Desconocido";
+}
+
+std::string to_string(SessionProtocol value) {
+    switch (value) {
+    case SessionProtocol::Wayland: return "Wayland";
+    case SessionProtocol::X11: return "X11";
+    case SessionProtocol::Unknown: return "Desconocido";
+    }
+    return "Desconocido";
+}
+
+} // namespace deskpet::system
