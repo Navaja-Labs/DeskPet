@@ -12,7 +12,7 @@ int main(){
  ok &= check(d.screen_edge==deskpet::config::ScreenEdge::Any&&d.multi_monitor,"desktop defaults");
  auto s=d;s.fps=60;s.notifications=true;s.language=deskpet::config::Language::English;
  s.appearance_frequency=deskpet::config::AppearanceFrequency::Frequent;s.movement_style=deskpet::config::MovementStyle::Active;s.visible_duration_seconds=30;
- s.idle_behavior=deskpet::config::IdleBehavior::Explore;s.cursor_interaction=false;s.multiple_pets=true;s.screen_edge=deskpet::config::ScreenEdge::Right;
+ s.idle_behavior=deskpet::config::IdleBehavior::Explore;s.cursor_interaction=false;s.multiple_pets=true;s.screen_edge=deskpet::config::ScreenEdge::Bottom;
  s.multi_monitor=false;s.always_on_top=false;s.hide_fullscreen=false;s.pause_when_locked=false;s.cpu_profile=deskpet::config::CpuProfile::Normal;s.background_animations=true;s.power_saver=true;
  std::string error;ok &= check(manager.save(s,&error),"save extended preferences");auto r=manager.load();
  ok &= check(r.appearance_frequency==s.appearance_frequency&&r.movement_style==s.movement_style&&r.visible_duration_seconds==30,"behavior round trip");
