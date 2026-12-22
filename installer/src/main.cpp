@@ -479,6 +479,8 @@ private:
         QString summary = t.summary + "\n\n" + path_edit_->text() + "\n\n";
         summary += t.autostart + ": " + settingText(s.autostart, yes, no) + "\n";
         summary += t.gpu + ": " + settingText(s.gpu_acceleration, yes, no) + "\n";
+        summary += (language() == InstallerLanguage::English ? "GPU profile: " : "Perfil GPU: ") + gpu_mode_combo_->currentText() + "\n";
+        summary += (language() == InstallerLanguage::English ? "GPU memory ceiling: 30 MiB\n" : "Límite de memoria GPU: 30 MiB\n");
         summary += t.renderer + ": " + (s.renderer == Renderer::Gpu ? t.gpu_renderer : t.software) + "\n";
         summary += t.fps + ": " + QString::number(s.fps) + " FPS\n";
         summary += t.memory + ": " + memory_name(s.memory_profile) + "\n";
