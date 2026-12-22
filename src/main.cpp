@@ -1,6 +1,7 @@
 #include "deskpet/config/config_manager.hpp"
 #include "deskpet/core/application.hpp"
 #include "deskpet/system/sys_info.hpp"
+#include "deskpet/system/gpu_policy.hpp"
 
 #include <cstdint>
 #include <iostream>
@@ -36,8 +37,12 @@ void print_diagnostics() {
         std::cout << (system.total_memory_bytes / bytes_per_mib) << " MiB\n";
     }
 
+    const auto gpu_policy = deskpet::system::gpu_runtime_policy(system.dedicated_vram_bytes);
     std::cout << "GPU detectada: " << (system.gpu_detected ? "si" : "no") << '\n'
               << "Adaptadores: " << system.gpu_devices << '\n'
+              << "VRAM dedicada detectada: " << (system.dedicated_vram_bytes / deskpet::system::bytes_per_mib) << " MiB\n"
+              << "GPU automatica (> 8 GiB): " << (gpu_policy.automatic_gpu_acceleration ? "si" : "no") << '\n'
+              << "Presupuesto maximo de VRAM: " << (gpu_policy.memory_budget_bytes / deskpet::system::bytes_per_mib) << " MiB\n'
               << "Archivo de configuracion: " << config_manager.file_path().string() << '\n'
               << "FPS configurados: " << settings.fps << '\n'
               << "Perfil de memoria: " << deskpet::config::to_string(settings.memory_profile) << '\n'
