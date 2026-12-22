@@ -144,6 +144,70 @@ public:
 
         random_check_ = new QCheckBox;
         notifications_check_ = new QCheckBox;
+        // Behavior, desktop integration and performance preferences.
+        frequency_combo_ = new QComboBox;
+        movement_combo_ = new QComboBox;
+        duration_combo_ = new QComboBox;
+        idle_combo_ = new QComboBox;
+        edge_combo_ = new QComboBox;
+        cpu_combo_ = new QComboBox;
+        for (const auto& item : {std::pair{"Rara", 0}, {"Normal", 1}, {"Frecuente", 2}}) frequency_combo_->addItem(item.first, item.second);
+        for (const auto& item : {std::pair{"Tranquilo", 0}, {"Normal", 1}, {"Activo", 2}}) movement_combo_->addItem(item.first, item.second);
+        for (const int seconds : {5, 10, 20, 30}) duration_combo_->addItem(QString::number(seconds) + " s", seconds);
+        for (const auto& item : {std::pair{"Descansar", 0}, {"Explorar", 1}, {"Dormir", 2}}) idle_combo_->addItem(item.first, item.second);
+        for (const auto& item : {std::pair{"Cualquier borde", 0}, {"Izquierdo", 1}, {"Derecho", 2}}) edge_combo_->addItem(item.first, item.second);
+        for (const auto& item : {std::pair{"Reducido", 0}, {"Normal", 1}}) cpu_combo_->addItem(item.first, item.second);
+        frequency_combo_->setCurrentIndex(1);
+        movement_combo_->setCurrentIndex(1);
+        duration_combo_->setCurrentIndex(1);
+        idle_combo_->setCurrentIndex(0);
+        edge_combo_->setCurrentIndex(0);
+        cpu_combo_->setCurrentIndex(0);
+        cursor_check_ = new QCheckBox;
+        multiple_pets_check_ = new QCheckBox;
+        multi_monitor_check_ = new QCheckBox;
+        top_check_ = new QCheckBox;
+        hide_fullscreen_check_ = new QCheckBox;
+        pause_locked_check_ = new QCheckBox;
+        background_check_ = new QCheckBox;
+        power_saver_check_ = new QCheckBox;
+        cursor_check_->setChecked(true);
+        multi_monitor_check_->setChecked(true);
+        top_check_->setChecked(true);
+        hide_fullscreen_check_->setChecked(true);
+        pause_locked_check_->setChecked(true);
+        options_layout->addWidget(new QLabel("Comportamiento / Behavior"));
+        options_layout->addWidget(frequency_label_ = new QLabel);
+        options_layout->addWidget(frequency_combo_);
+        options_layout->addWidget(movement_label_ = new QLabel);
+        options_layout->addWidget(movement_combo_);
+        options_layout->addWidget(duration_label_ = new QLabel);
+        options_layout->addWidget(duration_combo_);
+        options_layout->addWidget(idle_label_ = new QLabel);
+        options_layout->addWidget(idle_combo_);
+        options_layout->addWidget(cursor_check_);
+        options_layout->addWidget(multiple_pets_check_);
+        options_layout->addWidget(new QLabel("Escritorio / Desktop"));
+        options_layout->addWidget(edge_label_ = new QLabel);
+        options_layout->addWidget(edge_combo_);
+        options_layout->addWidget(multi_monitor_check_);
+        options_layout->addWidget(top_check_);
+        options_layout->addWidget(hide_fullscreen_check_);
+        options_layout->addWidget(pause_locked_check_);
+        options_layout->addWidget(new QLabel("Rendimiento / Performance"));
+        options_layout->addWidget(cpu_label_ = new QLabel);
+        options_layout->addWidget(cpu_combo_);
+        options_layout->addWidget(background_check_);
+        options_layout->addWidget(power_saver_check_);
+
+        for (auto* combo : {frequency_combo_, movement_combo_, duration_combo_, idle_combo_, edge_combo_, cpu_combo_}) {
+            connect(combo, &QComboBox::currentIndexChanged, this, [this] { updateSummary(); });
+        }
+        for (auto* check : {cursor_check_, multiple_pets_check_, multi_monitor_check_, top_check_,
+                            hide_fullscreen_check_, pause_locked_check_, background_check_, power_saver_check_}) {
+            connect(check, &QCheckBox::toggled, this, [this] { updateSummary(); });
+        }
+
         renderer_label_ = new QLabel;
         fps_label_ = new QLabel;
         memory_label_ = new QLabel;
@@ -214,6 +278,20 @@ private:
         settings.animation_quality = static_cast<AnimationQuality>(animation_combo_->currentData().toInt());
         settings.random_appearance = random_check_->isChecked();
         settings.notifications = notifications_check_->isChecked();
+        settings.appearance_frequency = static_cast<deskpet::config::AppearanceFrequency>(frequency_combo_->currentData().toInt());
+        settings.movement_style = static_cast<deskpet::config::MovementStyle>(movement_combo_->currentData().toInt());
+        settings.visible_duration_seconds = duration_combo_->currentData().toInt();
+        settings.idle_behavior = static_cast<deskpet::config::IdleBehavior>(idle_combo_->currentData().toInt());
+        settings.cursor_interaction = cursor_check_->isChecked();
+        settings.multiple_pets = multiple_pets_check_->isChecked();
+        settings.screen_edge = static_cast<deskpet::config::ScreenEdge>(edge_combo_->currentData().toInt());
+        settings.multi_monitor = multi_monitor_check_->isChecked();
+        settings.always_on_top = top_check_->isChecked();
+        settings.hide_fullscreen = hide_fullscreen_check_->isChecked();
+        settings.pause_when_locked = pause_locked_check_->isChecked();
+        settings.cpu_profile = static_cast<deskpet::config::CpuProfile>(cpu_combo_->currentData().toInt());
+        settings.background_animations = background_check_->isChecked();
+        settings.power_saver = power_saver_check_->isChecked();
         return settings;
     }
 
@@ -253,6 +331,13 @@ private:
         summary += t.animation + ": " + animation_name(s.animation_quality) + "\n";
         summary += t.random_appearance + ": " + settingText(s.random_appearance, yes, no) + "\n";
         summary += t.notifications + ": " + settingText(s.notifications, yes, no);
+        summary += "\\n\\nComportamiento: " + frequency_combo_->currentText() + ", " +
+                   movement_combo_->currentText() + ", " + duration_combo_->currentText() + ", " + idle_combo_->currentText();
+        summary += "\\nEscritorio: " + edge_combo_->currentText() + ", varios monitores=" +
+                   settingText(multi_monitor_check_->isChecked(), yes, no);
+        summary += "\\nRendimiento: CPU " + cpu_combo_->currentText() + ", animaciones en segundo plano=" +
+                   settingText(background_check_->isChecked(), yes, no) + ", ahorro=" +
+                   settingText(power_saver_check_->isChecked(), yes, no);
         summary_label_->setText(summary);
     }
 
@@ -288,6 +373,31 @@ private:
         animation_combo_->setItemText(2, t.high);
         random_check_->setText(t.random_appearance);
         notifications_check_->setText(t.notifications);
+        frequency_label_->setText(language() == InstallerLanguage::English ? "Appearance frequency" : "Frecuencia de aparición");
+        movement_label_->setText(language() == InstallerLanguage::English ? "Movement" : "Movimiento");
+        duration_label_->setText(language() == InstallerLanguage::English ? "Visible duration" : "Tiempo visible");
+        idle_label_->setText(language() == InstallerLanguage::English ? "Idle behavior" : "Comportamiento inactivo");
+        edge_label_->setText(language() == InstallerLanguage::English ? "Appearance edge" : "Borde de aparición");
+        cpu_label_->setText(language() == InstallerLanguage::English ? "CPU usage" : "Uso de CPU");
+        cursor_check_->setText(language() == InstallerLanguage::English ? "Interact with cursor" : "Interactuar con el cursor");
+        multiple_pets_check_->setText(language() == InstallerLanguage::English ? "Allow multiple pets" : "Permitir varias mascotas");
+        multi_monitor_check_->setText(language() == InstallerLanguage::English ? "Support multiple monitors" : "Compatibilidad con varios monitores");
+        top_check_->setText(language() == InstallerLanguage::English ? "Keep above other windows" : "Mantener sobre otras ventanas");
+        hide_fullscreen_check_->setText(language() == InstallerLanguage::English ? "Hide in fullscreen" : "Ocultar en pantalla completa");
+        pause_locked_check_->setText(language() == InstallerLanguage::English ? "Pause when screen is locked" : "Pausar al bloquear la pantalla");
+        background_check_->setText(language() == InstallerLanguage::English ? "Allow background animations" : "Permitir animaciones en segundo plano");
+        power_saver_check_->setText(language() == InstallerLanguage::English ? "Power saving mode" : "Modo ahorro de energía");
+        frequency_combo_->setItemText(0, language() == InstallerLanguage::English ? "Rare" : "Rara");
+        frequency_combo_->setItemText(2, language() == InstallerLanguage::English ? "Frequent" : "Frecuente");
+        movement_combo_->setItemText(0, language() == InstallerLanguage::English ? "Calm" : "Tranquilo");
+        movement_combo_->setItemText(2, language() == InstallerLanguage::English ? "Active" : "Activo");
+        idle_combo_->setItemText(0, language() == InstallerLanguage::English ? "Rest" : "Descansar");
+        idle_combo_->setItemText(1, language() == InstallerLanguage::English ? "Explore" : "Explorar");
+        idle_combo_->setItemText(2, language() == InstallerLanguage::English ? "Sleep" : "Dormir");
+        edge_combo_->setItemText(0, language() == InstallerLanguage::English ? "Any edge" : "Cualquier borde");
+        edge_combo_->setItemText(1, language() == InstallerLanguage::English ? "Left" : "Izquierdo");
+        edge_combo_->setItemText(2, language() == InstallerLanguage::English ? "Right" : "Derecho");
+        cpu_combo_->setItemText(0, language() == InstallerLanguage::English ? "Reduced" : "Reducido");
         summary_page_->setTitle(t.summary);
         updateSummary();
     }
@@ -395,6 +505,10 @@ private:
     QComboBox* animation_combo_{};
     QCheckBox* random_check_{};
     QCheckBox* notifications_check_{};
+    QLabel *frequency_label_{}, *movement_label_{}, *duration_label_{}, *idle_label_{}, *edge_label_{}, *cpu_label_{};
+    QComboBox *frequency_combo_{}, *movement_combo_{}, *duration_combo_{}, *idle_combo_{}, *edge_combo_{}, *cpu_combo_{};
+    QCheckBox *cursor_check_{}, *multiple_pets_check_{}, *multi_monitor_check_{}, *top_check_{};
+    QCheckBox *hide_fullscreen_check_{}, *pause_locked_check_{}, *background_check_{}, *power_saver_check_{};
 };
 
 } // namespace
