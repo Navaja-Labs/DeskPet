@@ -111,9 +111,8 @@ SystemInfo SysInfo::detect() {
             if (SUCCEEDED(adapter->GetDesc1(&description)) &&
                 (description.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) == 0U) {
                 info.gpu_detected = true;
+                info.dedicated_vram_bytes += static_cast<std::uint64_t>(description.DedicatedVideoMemory);
                 info.gpu_devices = "Adaptador gráfico detectado";
-                adapter->Release();
-                break;
             }
             adapter->Release();
         }
