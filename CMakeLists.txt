@@ -20,13 +20,22 @@ if(DESKPET_ENABLE_STRICT_WARNINGS)
     endif()
 endif()
 
-add_library(deskpet_core src/core/application.cpp)
+add_library(deskpet_core
+    src/core/application.cpp
+    src/config/config.cpp
+    src/config/config_manager.cpp
+    src/system/sys_info.cpp
+)
 add_library(DeskPet::Core ALIAS deskpet_core)
 target_include_directories(deskpet_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>
 )
 target_link_libraries(deskpet_core PRIVATE deskpet_options)
+
+if(WIN32)
+    target_link_libraries(deskpet_core PRIVATE dxgi)
+endif()
 
 add_executable(deskpet src/main.cpp)
 target_link_libraries(deskpet PRIVATE DeskPet::Core deskpet_options)
@@ -37,5 +46,13 @@ if(DESKPET_BUILD_TESTS)
         add_executable(deskpet_tests tests/core/application_tests.cpp)
         target_link_libraries(deskpet_tests PRIVATE DeskPet::Core deskpet_options)
         add_test(NAME deskpet.core COMMAND deskpet_tests)
+
+        add_executable(deskpet_config_tests tests/core/config_tests.cpp)
+        target_link_libraries(deskpet_config_tests PRIVATE DeskPet::Core deskpet_options)
+        add_test(NAME deskpet.config COMMAND deskpet_config_tests)
+
+        add_executable(deskpet_sys_info_tests tests/core/sys_info_tests.cpp)
+        target_link_libraries(deskpet_sys_info_tests PRIVATE DeskPet::Core deskpet_options)
+        add_test(NAME deskpet.sys_info COMMAND deskpet_sys_info_tests)
     endif()
 endif()
