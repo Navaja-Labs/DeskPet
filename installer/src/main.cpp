@@ -719,6 +719,20 @@ private:
                 : "No se pudo activar el acceso del menú.");
         }
 
+        const QString uninstall_contents =
+            "[Desktop Entry]\\nType=Application\\nName=Uninstall DeskPet\\n"
+            "Comment=Remove DeskPet from this user account\\nExec=\\\"" +
+            uninstaller_target + "\\\"\\nTerminal=false\\nCategories=Utility;\\n";
+        QFile uninstall_entry(QDir(applications).filePath("deskpet-uninstall.desktop"));
+        if (!uninstall_entry.open(QIODevice::WriteOnly | QIODevice::Truncate) ||
+            uninstall_entry.write(uninstall_contents.toUtf8()) < 0) {
+            rollback_runtime();
+            return fail(language() == InstallerLanguage::English
+                ? "Could not create the uninstaller shortcut."
+                : "No se pudo crear el acceso del desinstalador.");
+        }
+        uninstall_entry.close();
+
         if (autostart_check_->isChecked()) {
             if (!QDir().mkpath(autostart_dir)) {
                 rollback_runtime();
