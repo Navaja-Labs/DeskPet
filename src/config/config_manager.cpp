@@ -145,20 +145,22 @@ bool ConfigManager::save(const Settings& settings, std::string* error) const {
         }
     }
 
-    std::filesystem::rename(temporary_path, file_path_, ec);
 #if defined(_WIN32)
-    if (ec) {
-        std::error_code remove_error;
-        std::filesystem::remove(file_path_, remove_error);
-        ec.clear();
-        std::filesystem::rename(temporary_path, file_path_, ec);
+    if (MoveFileExW(temporary_path.c_str(), file_path_.c_str(),
+                    MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) == 0) {
+        const std::error_code move_error{static_cast<int>(GetLastError()), std::system_category()};
+        if (error != nullptr) *error = "No se pudo guardar la configuración: " + move_error.message();
+        std::filesystem::remove(temporary_path, ec);
+        return false;
     }
-#endif
+#else
+    std::filesystem::rename(temporary_path, file_path_, ec);
     if (ec) {
         if (error != nullptr) *error = "No se pudo guardar la configuración: " + ec.message();
         std::filesystem::remove(temporary_path, ec);
         return false;
     }
+#endif
     return true;
 }
 
