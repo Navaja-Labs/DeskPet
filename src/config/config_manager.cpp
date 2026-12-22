@@ -54,9 +54,13 @@ namespace {
     return AnimationQuality::Normal;
 }
 
-[[nodiscard]] Language parse_language(const std::string& value) {
-    return value == "en" ? Language::English : Language::Spanish;
-}
+[[nodiscard]] Language parse_language(const std::string& value) { return value == "en" ? Language::English : Language::Spanish; }
+[[nodiscard]] AppearanceFrequency parse_frequency(const std::string& v) { if(v=="rare") return AppearanceFrequency::Rare; if(v=="frequent") return AppearanceFrequency::Frequent; return AppearanceFrequency::Normal; }
+[[nodiscard]] MovementStyle parse_movement(const std::string& v) { if(v=="calm") return MovementStyle::Calm; if(v=="active") return MovementStyle::Active; return MovementStyle::Normal; }
+[[nodiscard]] IdleBehavior parse_idle(const std::string& v) { if(v=="explore") return IdleBehavior::Explore; if(v=="sleep") return IdleBehavior::Sleep; return IdleBehavior::Rest; }
+[[nodiscard]] ScreenEdge parse_edge(const std::string& v) { if(v=="left") return ScreenEdge::Left; if(v=="right") return ScreenEdge::Right; return ScreenEdge::Any; }
+[[nodiscard]] CpuProfile parse_cpu(const std::string& v) { return v=="normal" ? CpuProfile::Normal : CpuProfile::Reduced; }
+[[nodiscard]] int parse_duration(const std::string& v) { try { int n=std::stoi(v); return (n==5||n==10||n==20||n==30)?n:10; } catch(...) { return 10; } }
 
 [[nodiscard]] std::string environment_value(const char* name) {
     const char* value = std::getenv(name);
@@ -99,6 +103,20 @@ Settings ConfigManager::load() const {
         else if (key == "random_appearance") settings.random_appearance = parse_bool(value, settings.random_appearance);
         else if (key == "notifications") settings.notifications = parse_bool(value, settings.notifications);
         else if (key == "language") settings.language = parse_language(value);
+        else if (key == "appearance_frequency") settings.appearance_frequency = parse_frequency(value);
+        else if (key == "movement_style") settings.movement_style = parse_movement(value);
+        else if (key == "visible_duration_seconds") settings.visible_duration_seconds = parse_duration(value);
+        else if (key == "idle_behavior") settings.idle_behavior = parse_idle(value);
+        else if (key == "cursor_interaction") settings.cursor_interaction = parse_bool(value, settings.cursor_interaction);
+        else if (key == "multiple_pets") settings.multiple_pets = parse_bool(value, settings.multiple_pets);
+        else if (key == "screen_edge") settings.screen_edge = parse_edge(value);
+        else if (key == "multi_monitor") settings.multi_monitor = parse_bool(value, settings.multi_monitor);
+        else if (key == "always_on_top") settings.always_on_top = parse_bool(value, settings.always_on_top);
+        else if (key == "hide_fullscreen") settings.hide_fullscreen = parse_bool(value, settings.hide_fullscreen);
+        else if (key == "pause_when_locked") settings.pause_when_locked = parse_bool(value, settings.pause_when_locked);
+        else if (key == "cpu_profile") settings.cpu_profile = parse_cpu(value);
+        else if (key == "background_animations") settings.background_animations = parse_bool(value, settings.background_animations);
+        else if (key == "power_saver") settings.power_saver = parse_bool(value, settings.power_saver);
     }
 
     // GPU rendering is never selected unless acceleration was explicitly enabled.
@@ -135,7 +153,21 @@ bool ConfigManager::save(const Settings& settings, std::string* error) const {
                << "animation_quality=" << to_string(settings.animation_quality) << '\n'
                << "random_appearance=" << (settings.random_appearance ? "true" : "false") << '\n'
                << "notifications=" << (settings.notifications ? "true" : "false") << '\n'
-               << "language=" << to_string(settings.language) << '\n';
+               << "language=" << to_string(settings.language) << '\n'
+               << "appearance_frequency=" << to_string(settings.appearance_frequency) << '\n'
+               << "movement_style=" << to_string(settings.movement_style) << '\n'
+               << "visible_duration_seconds=" << parse_duration(std::to_string(settings.visible_duration_seconds)) << '\n'
+               << "idle_behavior=" << to_string(settings.idle_behavior) << '\n'
+               << "cursor_interaction=" << (settings.cursor_interaction ? "true" : "false") << '\n'
+               << "multiple_pets=" << (settings.multiple_pets ? "true" : "false") << '\n'
+               << "screen_edge=" << to_string(settings.screen_edge) << '\n'
+               << "multi_monitor=" << (settings.multi_monitor ? "true" : "false") << '\n'
+               << "always_on_top=" << (settings.always_on_top ? "true" : "false") << '\n'
+               << "hide_fullscreen=" << (settings.hide_fullscreen ? "true" : "false") << '\n'
+               << "pause_when_locked=" << (settings.pause_when_locked ? "true" : "false") << '\n'
+               << "cpu_profile=" << to_string(settings.cpu_profile) << '\n'
+               << "background_animations=" << (settings.background_animations ? "true" : "false") << '\n'
+               << "power_saver=" << (settings.power_saver ? "true" : "false") << '\n';
         output.flush();
         if (!output) {
             if (error != nullptr) *error = "Error al escribir la configuración.";
