@@ -17,7 +17,7 @@ La infraestructura inicial está implementada. La prioridad actual es preparar l
 | Componente | Responsabilidad |
 | --- | --- |
 | `deskpet` | Proceso principal residente. |
-| `deskpet-settings` | Interfaz independiente para editar preferencias (fase futura). |
+| `deskpet-launcher` | Launcher nativo Qt 6 para iniciar/detener el runtime y editar ajustes básicos. |
 | `deskpet-installer` | Instalación, actualización y desinstalación (fase futura). |
 | `deskpet_core` | Biblioteca compartida con lógica común. |
 | Config | Preferencias, valores predeterminados y persistencia INI. |
@@ -46,4 +46,4 @@ La detección Linux consulta variables de entorno, `/proc/meminfo` y entradas DR
 
 Las pruebas de configuración y detección se ejecutan mediante CTest. La detección del hardware es informativa y no altera el sistema.
 
-La ventana nativa, el menú de ajustes, el instalador y los backends gráficos todavía no están implementados.
+El launcher nativo Qt 6 ya está implementado con controles básicos y aviso de cierre por memoria baja. La ventana de la mascota y los backends gráficos todavía no están implementados.

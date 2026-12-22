@@ -51,6 +51,10 @@ if(DESKPET_BUILD_INSTALLER)
     add_executable(deskpet-uninstaller installer/src/uninstaller.cpp)
     target_link_libraries(deskpet-uninstaller PRIVATE Qt6::Widgets deskpet_options)
     set_target_properties(deskpet-installer PROPERTIES OUTPUT_NAME "deskpet-installer")
+
+    add_executable(deskpet-launcher launcher/src/main.cpp)
+    target_link_libraries(deskpet-launcher PRIVATE Qt6::Widgets DeskPet::Core deskpet_options)
+    set_target_properties(deskpet-launcher PROPERTIES OUTPUT_NAME "deskpet-launcher")
 endif()
 
 if(DESKPET_BUILD_TESTS)
