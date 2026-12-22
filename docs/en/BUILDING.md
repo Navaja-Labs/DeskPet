@@ -4,43 +4,41 @@
 
 - CMake 3.20 or newer.
 - A C++20-compatible compiler (GCC or Clang).
-- Ninja (recommended).
+- Ninja.
+- Qt 6 Widgets 6.2+ for the installer.
 
-On CachyOS/Arch, the required tools are available in the official repositories.
+On CachyOS/Arch:
+
+```bash
+sudo pacman -S --needed git cmake ninja base-devel qt6-base
+```
 
 ## Debug build
 
 From the repository root:
 
-\`\`\`bash
+```bash
 cmake --preset linux-debug
 cmake --build --preset linux-debug
 ctest --preset linux-debug
-\`\`\`
+```
 
-## Release build
+## Executables
 
-\`\`\`bash
-cmake --preset linux-release
-cmake --build --preset linux-release
-\`\`\`
+System diagnostics:
 
-## System diagnostics
-
-After building, inspect detected hardware and the active configuration:
-
-\`\`\`bash
+```bash
 ./build/debug/deskpet --diagnostics
-\`\`\`
+```
 
-The executable also supports \`--help\` and \`--version\`.
+Launch the installer:
 
-## Without presets
+```bash
+./build/debug/deskpet-installer
+```
 
-\`\`\`bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
-cmake --build build
-ctest --test-dir build --output-on-failure
-\`\`\`
+The installer is a separate executable and must be next to the `deskpet` runtime. Its first screen lets users choose Spanish or English and defaults to the detected system locale. The current installation is per-user under `~/.local/share/DeskPet`, creates an application-menu entry, and optionally enables autostart.
 
-No external graphics libraries are required to build this initial infrastructure.
+**Status:** the installer currently copies the existing runtime executable. The runtime is still a command-line foundation, not the final desktop pet. Windows support and a dedicated uninstaller will be developed in later stages.
+
+The runtime also supports `--help` and `--version`.
