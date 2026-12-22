@@ -37,7 +37,7 @@ void print_diagnostics() {
         std::cout << (system.total_memory_bytes / bytes_per_mib) << " MiB\n";
     }
 
-    const auto gpu_policy = deskpet::system::gpu_runtime_policy(system.dedicated_vram_bytes, settings.gpu_mode);
+    const auto gpu_policy = deskpet::system::gpu_runtime_policy(system.dedicated_vram_bytes, settings.gpu_mode, settings.renderer == deskpet::config::Renderer::Gpu);
     std::cout << "GPU detectada: " << (system.gpu_detected ? "si" : "no") << '\n'
               << "Adaptadores: " << system.gpu_devices << '\n'
               << "GPU integrada detectada: " << (system.integrated_gpu_detected ? "si" : "no") << '\n'
