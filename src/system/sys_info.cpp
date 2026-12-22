@@ -134,6 +134,8 @@ SystemInfo SysInfo::detect() {
                 info.gpu_detected = true;
                 const auto adapter_vram = static_cast<std::uint64_t>(description.DedicatedVideoMemory);
                 if (adapter_vram > info.dedicated_vram_bytes) info.dedicated_vram_bytes = adapter_vram;
+                if (adapter_vram > 0U) info.dedicated_gpu_detected = true;
+                else if (description.SharedSystemMemory > 0U) info.integrated_gpu_detected = true;
                 info.gpu_devices = "Adaptador gráfico detectado";
             }
             adapter->Release();
@@ -152,6 +154,8 @@ SystemInfo SysInfo::detect() {
 
     info.gpu_devices = detect_drm_devices(info.gpu_detected);
     info.dedicated_vram_bytes = read_dedicated_vram();
+    info.dedicated_gpu_detected = info.dedicated_vram_bytes > 0U;
+    info.integrated_gpu_detected = info.gpu_detected && !info.dedicated_gpu_detected;
 #else
     info.operating_system = OperatingSystem::Unknown;
 #endif
