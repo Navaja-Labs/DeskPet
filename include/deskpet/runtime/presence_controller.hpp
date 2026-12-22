@@ -1,6 +1,10 @@
 #pragma once
 
+#include <string_view>
+
 namespace deskpet::runtime {
+
+inline constexpr std::string_view pet_toggle_shortcut = "Ctrl+Shift+`";
 
 // UI-independent visibility policy. The desktop backend will bind the global
 // Ctrl+Shift+grave shortcut to toggle_hotkey().
