@@ -58,7 +58,7 @@ namespace {
 [[nodiscard]] AppearanceFrequency parse_frequency(const std::string& v) { if(v=="rare") return AppearanceFrequency::Rare; if(v=="frequent") return AppearanceFrequency::Frequent; return AppearanceFrequency::Normal; }
 [[nodiscard]] MovementStyle parse_movement(const std::string& v) { if(v=="calm") return MovementStyle::Calm; if(v=="active") return MovementStyle::Active; return MovementStyle::Normal; }
 [[nodiscard]] IdleBehavior parse_idle(const std::string& v) { if(v=="explore") return IdleBehavior::Explore; if(v=="sleep") return IdleBehavior::Sleep; return IdleBehavior::Rest; }
-[[nodiscard]] ScreenEdge parse_edge(const std::string& v) { if(v=="left") return ScreenEdge::Left; if(v=="right") return ScreenEdge::Right; return ScreenEdge::Any; }
+[[nodiscard]] ScreenEdge parse_edge(const std::string& v) { if(v=="left") return ScreenEdge::Left; if(v=="right") return ScreenEdge::Right; if(v=="top") return ScreenEdge::Top; if(v=="bottom") return ScreenEdge::Bottom; return ScreenEdge::Any; }
 [[nodiscard]] CpuProfile parse_cpu(const std::string& v) { return v=="normal" ? CpuProfile::Normal : CpuProfile::Reduced; }
 [[nodiscard]] int parse_duration(const std::string& value) {
     try {
