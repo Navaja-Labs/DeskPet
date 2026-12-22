@@ -60,7 +60,16 @@ namespace {
 [[nodiscard]] IdleBehavior parse_idle(const std::string& v) { if(v=="explore") return IdleBehavior::Explore; if(v=="sleep") return IdleBehavior::Sleep; return IdleBehavior::Rest; }
 [[nodiscard]] ScreenEdge parse_edge(const std::string& v) { if(v=="left") return ScreenEdge::Left; if(v=="right") return ScreenEdge::Right; return ScreenEdge::Any; }
 [[nodiscard]] CpuProfile parse_cpu(const std::string& v) { return v=="normal" ? CpuProfile::Normal : CpuProfile::Reduced; }
-[[nodiscard]] int parse_duration(const std::string& v) { try { int n=std::stoi(v); return (n==5||n==10||n==20||n==30)?n:10; } catch(...) { return 10; } }
+[[nodiscard]] int parse_duration(const std::string& value) {
+    try {
+        std::size_t consumed = 0;
+        const int parsed = std::stoi(value, &consumed);
+        if (consumed != value.size()) return 10;
+        return (parsed == 5 || parsed == 10 || parsed == 20 || parsed == 30) ? parsed : 10;
+    } catch (...) {
+        return 10;
+    }
+}
 
 [[nodiscard]] std::string environment_value(const char* name) {
     const char* value = std::getenv(name);
