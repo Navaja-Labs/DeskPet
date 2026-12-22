@@ -184,6 +184,6 @@ int main(int argc, char* argv[]) {
             ? "DeskPet se desinstaló. Tu configuración se conservó."
             : "DeskPet y su configuración se desinstalaron.") +
         (directory_removed ? QString{} :
-            QString("\\nLa carpeta de instalación se conservó porque contiene otros archivos.")));
+            QString("\nLa carpeta de instalación se conservó porque contiene otros archivos.")));
     return 0;
 }
